@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex">
+<title>The Aura · Meeting Gate</title>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+  :root{--bg:#f4f5f8;--card:#fff;--ink:#1c2230;--muted:#667085;--line:#e3e6ec;--ok:#10795a;--bad:#b42318;--accent:#3651d4}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;
+       font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Bengali",sans-serif;background:var(--bg);color:var(--ink)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:440px;width:100%;padding:24px}
+  h1{font-size:20px;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 16px}
+  .meet{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:16px;font-size:14px;color:var(--muted)}
+  .meet b{display:block;font-size:16px;color:var(--ink);margin-bottom:2px}
+  .purpose{font-size:13px;line-height:1.55;background:#eef2ff;border-left:3px solid var(--accent);border-radius:8px;
+           padding:10px 12px;margin-bottom:16px;color:#2a3354}
+  .purpose b{display:block;margin-bottom:2px;color:var(--ink)}
+  .notice{font-size:13px;color:var(--muted);background:#f8f9fb;border-radius:8px;padding:10px 12px;margin-bottom:12px;line-height:1.55}
+  label.agree{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin-bottom:14px;cursor:pointer}
+  label.agree input{margin-top:3px}
+  #gsi{min-height:44px;display:flex;justify-content:center}
+  #gsiHint{font-size:13px;color:var(--muted);text-align:center}
+  .state{display:none}.state.on{display:block}
+  .btn{display:block;background:var(--accent);color:#fff;text-decoration:none;border:0;border-radius:8px;padding:12px 16px;
+       font-size:15px;cursor:pointer;width:100%;text-align:center;font-family:inherit}
+  .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line);margin-top:8px}
+  .big{font-size:17px;font-weight:600;margin:0 0 6px}
+  .ok{color:var(--ok)}.bad{color:var(--bad)}
+  .small{font-size:12px;color:var(--muted);margin-top:14px;line-height:1.5}
+  .spin{width:24px;height:24px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;
+        animation:s .8s linear infinite;margin:10px auto}
+  @keyframes s{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<main class="card" id="aura-gate">
+  <h1>The Aura · Meeting Gate</h1>
+  <p class="sub">Verify your account, then join the meeting.</p>
+  <div class="meet" id="meetBox">Loading meeting…</div>
+
+  <div class="purpose">
+    <b>Why this step?</b>
+    This gate keeps unknown and uninvited people out of Aura meetings. Only verified members
+    and registered guests can join. It protects every participant from disruption, harassment,
+    inappropriate content and misuse of their personal information during online sessions.
+    Thank you for helping us keep our meetings safe.
+  </div>
+
+  <!-- Facebook / Messenger / Instagram in-app browser -->
+  <section class="state" data-s="inapp">
+    <p class="big bad">Open this page in Chrome or Safari</p>
+    <p class="notice">Google sign-in does not work inside the Facebook / Messenger / Instagram browser.
+      Please copy this link and open it in Chrome (Android) or Safari (iPhone).</p>
+    <a class="btn" id="openChrome" href="#">Open in Chrome</a>
+    <button class="btn ghost" id="copyLink" type="button">Copy link</button>
+  </section>
+
+  <!-- Consent + Google sign-in -->
+  <section class="state" data-s="signin">
+    <div class="notice">
+      For meeting security, The Aura records your <b>Google email and name</b>, the <b>time</b>,
+      your <b>device and browser details</b> and your <b>network (IP) information</b> when you use this gate.
+      Only the Aura secretariat can see this data. It is used only for meeting security.
+    </div>
+    <label class="agree"><input type="checkbox" id="agree"> I understand and agree.</label>
+    <div id="gsiHint">Tick the box above to sign in.</div>
+    <div id="gsi"></div>
+    <p class="small">Use the same Gmail you registered with / that is in Aura records.</p>
+  </section>
+
+  <section class="state" data-s="working">
+    <div class="spin"></div>
+    <p style="text-align:center;color:var(--muted)">Verifying…</p>
+  </section>
+
+  <section class="state" data-s="allowed">
+    <p class="big ok">✅ Verified</p>
+    <p id="okText" style="margin:0 0 14px"></p>
+    <a class="btn" id="meetBtn" href="#">Join the meeting</a>
+    <p class="small">Opening Google Meet automatically… Please join with <b id="okEmail"></b>.
+      If Meet opens with a different account, switch accounts in Meet.</p>
+  </section>
+
+  <section class="state" data-s="blocked">
+    <p class="big bad">Access not allowed</p>
+    <p id="blockText" class="notice"></p>
+    <button class="btn ghost" type="button" onclick="location.reload()">Try another account</button>
+  </section>
+
+  <section class="state" data-s="closed">
+    <p class="big">Gate is closed</p>
+    <p id="closedText" class="notice"></p>
+  </section>
+
+  <section class="state" data-s="error">
+    <p class="big bad">Something went wrong</p>
+    <p id="errText" class="notice"></p>
+    <button class="btn ghost" type="button" onclick="location.reload()">Reload</button>
+  </section>
+</main>
+
+<script>
+/* ===== Config: only these two values change ===== */
+window.AURA_GATE_CONFIG = {
+  CLIENT_ID: '216657523649-lmvo0pupjt0ff03hj3cagg8pch262564.apps.googleusercontent.com',
+  API_URL:   'https://script.google.com/macros/s/AKfycbx7g2VeablzMQwsRt3hWROlCCPSW0aUXgtb_oBw4kPrxsYF-r8_AdcpRbaRYXfm0_Am/exec',
+  REDIRECT_DELAY_MS: 2500
+};
+
+/* ===== Aura Gate client (portal-ready: same API for any page) ===== */
+(function () {
+  var CFG = window.AURA_GATE_CONFIG;
+  var $ = function (s) { return document.querySelector(s); };
+  var code = (new URLSearchParams(location.search).get('m') || '').trim();
+  var clientPromise = null;
+
+  function show(s) {
+    document.querySelectorAll('.state').forEach(function (e) { e.classList.toggle('on', e.dataset.s === s); });
+  }
+  function text(sel, t) { $(sel).textContent = t == null ? '' : String(t); }
+  function fail(msg) { text('#errText', msg); show('error'); }
+
+  function isInApp() {
+    return /FBAN|FBAV|FB_IAB|FBIOS|Messenger|Instagram|Line\/|MicroMessenger|Snapchat|; wv\)/i.test(navigator.userAgent);
+  }
+
+  function setupInApp() {
+    var url = location.href;
+    var intent = 'intent://' + url.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end';
+    $('#openChrome').href = /Android/i.test(navigator.userAgent) ? intent : url;
+    $('#copyLink').onclick = function () {
+      var done = function () { text('#copyLink', 'Copied ✓ — paste in Chrome/Safari'); };
+      if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, function () { prompt('Copy this link:', url); });
+      else prompt('Copy this link:', url);
+    };
+  }
+
+  /* ---- meeting info ---- */
+  function loadInfo() {
+    return fetch(CFG.API_URL + '?action=info&m=' + encodeURIComponent(code))
+      .then(function (r) { return r.json(); })
+      .then(function (info) {
+        if (!info.ok) { $('#meetBox').textContent = info.message || 'Meeting not found.'; return info; }
+        var box = $('#meetBox'); box.innerHTML = '';
+        var b = document.createElement('b'); b.textContent = info.title || info.code; box.appendChild(b);
+        var when = [info.opens && ('Opens ' + info.opens), info.closes && ('Closes ' + info.closes)].filter(Boolean).join(' · ');
+        box.appendChild(document.createTextNode(when || 'Code: ' + info.code));
+        return info;
+      })
+      .catch(function () { $('#meetBox').textContent = 'Could not load meeting info.'; return { ok: false }; });
+  }
+
+  /* ---- device / browser data (collected only after consent) ---- */
+  function timeoutFetch(url, ms) {
+    var ctl = new AbortController();
+    var t = setTimeout(function () { ctl.abort(); }, ms);
+    return fetch(url, { signal: ctl.signal }).then(function (r) { clearTimeout(t); return r.json(); });
+  }
+
+  function ipInfo() {
+    return timeoutFetch('https://ipapi.co/json/', 4000).then(function (j) {
+      if (!j || j.error) throw new Error('ipapi');
+      return { ip: j.ip, city: j.city, region: j.region, country: j.country_name, isp: j.org, asn: j.asn };
+    }).catch(function () {
+      return timeoutFetch('https://api.ipify.org?format=json', 3000)
+        .then(function (j) { return { ip: j.ip }; })
+        .catch(function () { return {}; });
+    });
+  }
+
+  function deviceToken() {
+    var k = 'aura_gate_dt', t = '';
+    try { t = localStorage.getItem(k) || ''; } catch (e) {}
+    if (!t) { var m = document.cookie.match(/(?:^|; )aura_gate_dt=([^;]+)/); if (m) t = m[1]; }
+    if (!t) t = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
+    try { localStorage.setItem(k, t); } catch (e) {}
+    document.cookie = k + '=' + t + '; max-age=63072000; path=/; SameSite=Lax; Secure';
+    return t;
+  }
+
+  function gpuName() {
+    try {
+      var gl = document.createElement('canvas').getContext('webgl');
+      if (!gl) return '';
+      var ext = gl.getExtension('WEBGL_debug_renderer_info');
+      return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
+    } catch (e) { return ''; }
+  }
+
+  function sha256(str) {
+    if (!(window.crypto && crypto.subtle)) return Promise.resolve('');
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(str)).then(function (buf) {
+      return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('').slice(0, 24);
+    });
+  }
+
+  function fingerprint(d) {
+    var canvasData = '';
+    try {
+      var c = document.createElement('canvas'); c.width = 220; c.height = 40;
+      var x = c.getContext('2d');
+      x.textBaseline = 'top'; x.font = '16px Arial'; x.fillStyle = '#f60'; x.fillRect(0, 0, 100, 20);
+      x.fillStyle = '#069'; x.fillText('The Aura gate ✓ অরা', 4, 8);
+      canvasData = c.toDataURL();
+    } catch (e) {}
+    return sha256([canvasData, d.gpu, d.screen, d.tz, d.cores, d.memory, d.languages, d.platform, d.touch].join('|'));
+  }
+
+  function collectClient() {
+    var n = navigator, d = {};
+    d.ua = n.userAgent;
+    d.platform = n.platform || '';
+    d.languages = (n.languages && n.languages.length ? n.languages : [n.language]).join(',');
+    try { d.tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) { d.tz = ''; }
+    d.tzOffset = new Date().getTimezoneOffset();
+    d.screen = screen.width + 'x' + screen.height + ' @' + (window.devicePixelRatio || 1);
+    d.viewport = innerWidth + 'x' + innerHeight;
+    d.cores = n.hardwareConcurrency || '';
+    d.memory = n.deviceMemory || '';
+    d.touch = n.maxTouchPoints || 0;
+    d.cookies = !!n.cookieEnabled;
+    var cn = n.connection || {};
+    d.connection = [cn.effectiveType, cn.type, cn.downlink ? cn.downlink + 'Mbps' : ''].filter(Boolean).join(' ');
+    d.referrer = document.referrer || '';
+    d.page = location.href;
+    d.inApp = isInApp();
+    d.mobile = /Mobi|Android|iPhone|iPad/i.test(d.ua);
+    d.gpu = gpuName();
+    d.deviceToken = deviceToken();
+
+    var uaData = n.userAgentData && n.userAgentData.getHighEntropyValues
+      ? n.userAgentData.getHighEntropyValues(['model', 'platform', 'platformVersion', 'fullVersionList'])
+          .then(function (h) {
+            d.mobile = !!n.userAgentData.mobile;
+            d.model = h.model || '';
+            d.os = [h.platform, h.platformVersion].filter(Boolean).join(' ');
+            d.browser = (h.fullVersionList || [])
+              .filter(function (b) { return !/Not.?A.?Brand|Chromium/i.test(b.brand); })
+              .map(function (b) { return b.brand + ' ' + b.version; }).join(', ');
+          }).catch(function () {})
+      : Promise.resolve();
+
+    return Promise.all([uaData, ipInfo()]).then(function (r) {
+      Object.assign(d, r[1] || {});
+      return fingerprint(d).then(function (fp) { d.fingerprint = fp; return d; });
+    });
+  }
+
+  /* ---- Google sign-in ---- */
+  function renderGsi() {
+    if (!(window.google && google.accounts && google.accounts.id)) { setTimeout(renderGsi, 200); return; }
+    google.accounts.id.initialize({
+      client_id: CFG.CLIENT_ID, callback: onCredential, ux_mode: 'popup', auto_select: false, itp_support: true
+    });
+    google.accounts.id.renderButton($('#gsi'), { theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', width: 300 });
+    $('#gsiHint').style.display = 'none';
+  }
+
+  function onCredential(resp) {
+    show('working');
+    (clientPromise || collectClient()).then(function (client) {
+      return fetch(CFG.API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'join', m: code, idToken: resp.credential, client: client })
+      });
+    }).then(function (r) { return r.json(); })
+      .then(handleResult)
+      .catch(function () { fail('Network problem. Please check your internet connection and reload.'); });
+  }
+
+  function handleResult(res) {
+    if (res.status === 'allowed') {
+      var who = [res.name, res.memberId, res.type].filter(Boolean).join(' · ');
+      text('#okText', who);
+      text('#okEmail', res.email || '');
+      $('#meetBtn').href = res.meetUrl;
+      show('allowed');
+      setTimeout(function () { location.href = res.meetUrl; }, CFG.REDIRECT_DELAY_MS);
+    } else if (res.status === 'blocked') {
+      text('#blockText', res.message); show('blocked');
+    } else if (res.status === 'closed') {
+      text('#closedText', res.message); show('closed');
+    } else {
+      fail(res.message || 'Unknown error');
+    }
+    try { google.accounts.id.disableAutoSelect(); } catch (e) {}
+  }
+
+  /* ---- start ---- */
+  if (!code) { fail('This link has no meeting code. Please use the full link shared by the host.'); return; }
+  if (CFG.API_URL.indexOf('PASTE_') === 0 || CFG.CLIENT_ID.indexOf('PASTE_') === 0) { fail('Gate is not configured yet.'); return; }
+
+  loadInfo().then(function (info) {
+    if (isInApp()) { setupInApp(); show('inapp'); return; }
+    if (info && info.ok && !info.isOpen) { text('#closedText', info.message); show('closed'); return; }
+    show('signin');
+  });
+
+  $('#agree').addEventListener('change', function (e) {
+    if (!e.target.checked) return;
+    e.target.disabled = true;
+    clientPromise = collectClient();
+    renderGsi();
+  });
+})();
+</script>
+</body>
+</html>
