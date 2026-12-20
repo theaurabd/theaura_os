@@ -148,12 +148,12 @@
   const READS = { dashboard: 'os', membersList: 'os', memberGet: 'os', tabList: 'os', leaderboard: 'os', impact: 'os', alerts: 'os', health: 'os', wings: 'os', certTypes: 'os', inbox: 'os',
     tplList: 'mail', tplLoad: 'mail', mailInfo: 'mail', accList: 'acc', audit: 'acc', settingsGet: 'set', sysStatus: 'set', controlGet: 'set', planList: 'mail',
     finBoot: 'fin', finSummary: 'fin', finLedger: 'fin', finDonations: 'fin', finProject: 'fin', finRequests: 'fin', finAccounts: 'fin', finReport: 'fin', finMini: 'fin', finSettingsGet: 'fin',
-    tkMe: 'tk', tkLeader: 'tk', tkDash: 'tk', tkMini: 'tk', tkStruct: 'tk', tkSys: 'tk', coBoot: 'co', coMini: 'co', coView: 'co', shList: 'co' };
+    tkMe: 'tk', tkLeader: 'tk', tkDash: 'tk', tkMini: 'tk', tkStruct: 'tk', tkSys: 'tk', coBoot: 'co', coMini: 'co', coView: 'co', shList: 'co', gtBoot: 'gt', gtLists: 'gt' };
   // Always fetched, but they change nothing
-  const LOOKS = /^(tabRow|attLoad|attQr|bloodSearch|finVoucher|tplPreview|tplTest|tkHistory|mailPreview|certCheck|certLoad|mergePreview|shRead|shTabs|connGet|connTest|ping|ver|boot|login|logout|batch|memberLink|attFind)$/;
+  const LOOKS = /^(tabRow|attLoad|attQr|bloodSearch|finVoucher|tplPreview|tplTest|tkHistory|mailPreview|certCheck|certLoad|mergePreview|shRead|shTabs|connGet|connTest|ping|ver|boot|login|logout|batch|memberLink|attFind|gtLive|gtFind|gtCheck)$/;
   const FRESH = 20000, KEEP = 30 * 60000, kept = new Map(), flying = new Map();
   const keyOf = (fn, args) => fn + JSON.stringify(args);
-  const groupOf = fn => READS[fn] || (/^fin/.test(fn) ? 'fin' : /^tk/.test(fn) ? 'tk' : /^(co|sh)[A-Z]/.test(fn) ? 'co' : /^(tpl|mail|plan)/.test(fn) ? 'mail' : /^(acc|user|role|signOut)/.test(fn) ? 'acc' : /^(setting|sys|conn|control)/.test(fn) ? 'set' : 'os');
+  const groupOf = fn => READS[fn] || (/^fin/.test(fn) ? 'fin' : /^tk/.test(fn) ? 'tk' : /^gt/.test(fn) ? 'gt' : /^(co|sh)[A-Z]/.test(fn) ? 'co' : /^(tpl|mail|plan)/.test(fn) ? 'mail' : /^(acc|user|role|signOut)/.test(fn) ? 'acc' : /^(setting|sys|conn|control)/.test(fn) ? 'set' : 'os');
   let used = new Set(), touched = false, noBatch = DEMO, noVer = DEMO, busyN = 0, lastAt = 0;
 
   async function post(fn, args) {
@@ -242,7 +242,7 @@
   const NEXT = { dashboard: () => [['dashboard', S.dashF]], members: () => [['membersList']], attendance: () => [['tabList', 'activities']], activities: () => [['tabList', 'activities']], alerts: () => [['alerts']],
     wings: () => [['wings']], health: () => [['health']], templates: () => [['tplList']], 'send-email': () => [['mailInfo'], ['planList']], inbox: () => [['inbox']], control: () => [['controlGet'], ['planList']], access: () => [['accList']], settings: () => [['settingsGet']],
     fin: () => [['finBoot'], ['finSummary', { board: '' }]], 'fin-ledger': () => [['finBoot'], ['finLedger']], 'fin-requests': () => [['finBoot'], ['finRequests']], 'fin-donations': () => [['finBoot'], ['finDonations']], 'fin-accounts': () => [['finBoot'], ['finAccounts']],
-    tasks: () => [['tkMe']], 'tasks-team': () => [['tkLeader']], 'tasks-org': () => [['tkDash']], 'tasks-structure': () => [['tkStruct']], 'tasks-system': () => [['tkSys']], 'fin-settings': () => [['finSettingsGet']], certificates: () => [['tabList', 'certificates'], ['certTypes']], cohort: () => [['coBoot']], sheets: () => [['shList']] };
+    tasks: () => [['tkMe']], 'tasks-team': () => [['tkLeader']], 'tasks-org': () => [['tkDash']], 'tasks-structure': () => [['tkStruct']], 'tasks-system': () => [['tkSys']], 'fin-settings': () => [['finSettingsGet']], certificates: () => [['tabList', 'certificates'], ['certTypes']], cohort: () => [['coBoot']], sheets: () => [['shList']], gate: () => [['gtBoot']], 'gate-lists': () => [['gtLists']] };
   function aheadOf(name) { const n = NEXT[name] || (TBL[name] ? () => [['tabList', TBL[name].res]] : null); if (n && !DEMO) ahead(n()); }
 
   /* Kept answers survive a page reload in this tab only: not after sign-out, another sign-in, closing the tab or 30 minutes. */
@@ -1062,11 +1062,13 @@
   const SHORT = { 'Core Member': 'CM', 'Executive Member': 'EM', 'Campus Ambassador': 'CA', 'Voices Ambassador': 'VA', 'General Member': 'GM' };
   const formerLabel = x => 'Former ' + (SHORT[x] || x);
   PAGES.attendance = async (m, aidArg) => {
-    const acts = await activitiesLite(), L = S.boot.lists, locked = S.boot.me.scope === 'wing' && !S.boot.me.owner;
+    const acts = await activitiesLite(), gp = S.gatePick && Date.now() - S.gatePick.at < 15 * 60000 ? S.gatePick : null;       // people who came through the Meet Gate, sent here from that page
+    if (gp && !aidArg) { const same = acts.filter(a => a.day === gp.day); if (same.length === 1) aidArg = same[0].id; }
+    const L = S.boot.lists, locked = S.boot.me.scope === 'wing' && !S.boot.me.owner;
     put(m, html`<div class="card at-pick"><div class="at-grid">
       <div><label class="f" for="at-a">Activity</label><select class="input" id="at-a"><option value="">Choose an activity</option>${acts.map(a => html`<option value="${a.id}" ${a.id === aidArg ? raw('selected') : ''}>${a.name} · ${nice(a.day)} · ${a.id}</option>`)}</select></div>
       <div><label class="f" for="at-s">People</label><select class="input" id="at-s"><option value="Activity audience">Who it was meant for</option><option value="All Active">All active members</option><option>Former Core Members</option>${L.stages.concat(L.cohorts.filter(c => c !== 'N/A')).map(x => html`<option>${x}</option>`)}</select></div>
-      <div><label class="f" for="at-w">Wing</label><select class="input" id="at-w" ${locked ? raw('disabled') : ''}><option value="">All wings</option>${L.wings.map(w => html`<option ${locked && S.boot.me.wing === w ? raw('selected') : ''}>${w}</option>`)}</select></div></div></div><div id="at-list"><div class="empty">${ic('check')}<b>Choose an activity</b>The people it was meant for open here, ready to mark.</div></div>`);
+      <div><label class="f" for="at-w">Wing</label><select class="input" id="at-w" ${locked ? raw('disabled') : ''}><option value="">All wings</option>${L.wings.map(w => html`<option ${locked && S.boot.me.wing === w ? raw('selected') : ''}>${w}</option>`)}</select></div></div></div><div id="at-list"><div class="empty">${ic('check')}<b>Choose an activity</b>${gp ? gp.people.length + ' members from "' + gp.title + '" are ready. Choose the activity, then press Mark from the Meet Gate. If it is not in the list, add it on the Activities page first.' : 'The people it was meant for open here, ready to mark.'}</div></div>`);
     const dk = aid => 'aura_att_' + aid;
 
     const go = async () => {
@@ -1088,7 +1090,7 @@
         <div class="at-head"><div><h3>${a.name}</h3><div class="sub">${[nice(a.day), a.type, a.wing, 'For: ' + a.audience, a.required, a.mode, a.base + ' points', a.hrs + ' hours'].filter(Boolean).join(' · ')}</div></div>
           <div class="row"><button class="btn" id="at-add">${ic('plus')}Add a person</button><button class="btn" id="at-guest">${ic('user')}Add a guest</button></div></div>
         <div id="at-note"></div>
-        <div class="at-bar"><input class="input" id="at-q" type="search" placeholder="Find a name" aria-label="Find a name"><button class="btn sm" id="at-all">Mark all present</button>${nCk ? html`<button class="btn sm" id="at-ck">${ic('qr')}Mark ${nCk} checked in</button>` : ''}<div class="row" id="at-chips" style="gap:8px"></div></div>
+        <div class="at-bar"><input class="input" id="at-q" type="search" placeholder="Find a name" aria-label="Find a name"><button class="btn sm" id="at-all">Mark all present</button>${nCk ? html`<button class="btn sm" id="at-ck">${ic('qr')}Mark ${nCk} checked in</button>` : ''}${gp ? html`<button class="btn sm pri" id="at-gp">${ic('shield')}Mark ${gp.people.length} from the Meet Gate</button>` : ''}<div class="row" id="at-chips" style="gap:8px"></div></div>
         <div id="at-rows">${P.map(row)}</div><div id="at-none" class="empty hide">Nobody matches. Press “Add a person” to look in the whole member list.</div><div id="at-guests"></div>
         <div class="sticky-foot"><span id="at-sum" class="small"></span><span class="sp" style="flex:1"></span><button class="btn pri" id="at-save">${ic('check')}Save attendance</button></div></div>`);
       const rowsEl = $('#at-rows'), el = id => $$('.mark-row', rowsEl).find(r => r.dataset.id === id);
@@ -1136,6 +1138,11 @@
       $('#at-q').oninput = shown;
       $('#at-all').onclick = async () => { const list = P.filter(p => !el(p.id).classList.contains('hide') && st[p.id].s === 'Absent'); if (!list.length) return toast('Everyone here is already marked.'); if (list.length > 12 && !await confirmBox('Mark all present', 'Mark ' + list.length + ' people as present? Then change the few who were late or not here.', 'Mark present')) return; list.forEach(p => { st[p.id].s = 'Present'; paint(el(p.id)); }); changed(); };
       if ($('#at-ck')) $('#at-ck').onclick = () => { let n = 0; P.forEach(p => { const g = ck[p.id]; if (!g) return; if (a.mode !== 'Online' || (g.In && g.Out)) st[p.id].s = 'Present'; else if (g.Out) st[p.id].s = 'Late'; else return; n++; paint(el(p.id)); }); changed(); toast(n + ' marked from check-ins' + (a.mode === 'Online' ? '. Checked in only: not marked. Checked out only: late.' : '.'), 'good'); };
+      if ($('#at-gp')) $('#at-gp').onclick = () => {
+        let n = 0; const miss = [];
+        gp.people.forEach(g => { if (!P.some(p => p.id === g.id)) { miss.push(g.name); return; } if (!came(st[g.id])) { st[g.id].s = 'Present'; paint(el(g.id)); } n++; });
+        changed(); toast(n + ' marked present. Check the list, then save.' + (miss.length ? ' Not on this list: ' + miss.slice(0, 6).join(', ') + (miss.length > 6 ? ' and ' + (miss.length - 6) + ' more' : '') + '. Use "Add a person" for them.' : ''), miss.length ? 'bad' : 'good');
+      };
       $('#at-add').onclick = () => {
         const w = modal('Add a person', 'Anyone in the member list, also former members', html`<input class="input" id="af-q" type="search" placeholder="Name, member ID or phone number" autocomplete="off" aria-label="Name, member ID or phone number"><div id="af-l" style="margin-top:12px;min-height:120px"></div>`);
         let n = 0, hits = []; const box2 = w.querySelector('#af-l'), inp = w.querySelector('#af-q'); inp.focus();
@@ -1458,7 +1465,7 @@
     const cbox = document.createElement('div'); cbox.className = 'card'; m.querySelector('.stack').appendChild(cbox);
     const loadConn = async () => {
       let c; try { c = await api('connGet'); } catch (e) { put(cbox, errorBox(e)); return; }
-      const tests = { FIN_ID: 'finance', TASKS_URL: 'tasks', COHORT_FOLDER: 'cohort' };
+      const tests = { FIN_ID: 'finance', TASKS_URL: 'tasks', COHORT_FOLDER: 'cohort', GATE_ID: 'gate' };
       put(cbox, html`<h3 style="margin-bottom:4px">${ic('plug')}Connections</h3><p class="sub">The other Aura systems this portal works with. Only an Owner can change them.</p>
         ${c.map(x => html`<div class="conn"><div class="t"><b>${x.label}</b><small>${x.help}</small></div><div class="v">${x.canEdit ? html`<input class="input" data-conn="${x.key}" value="${x.secret ? '' : x.value}" placeholder="${x.secret ? (x.value || 'Not set') : ''}">` : html`<span class="code small">${x.value || 'Not set'}</span>`}
           ${x.canEdit ? html`<button class="btn sm" data-csave="${x.key}">Save</button>` : ''}${tests[x.key] ? html`<button class="btn sm" data-ctest="${tests[x.key]}">Test</button>` : ''}</div></div>`)}`);
@@ -1588,7 +1595,7 @@
   function firstReads() { const n = decodeURIComponent(location.hash.replace(/^#\/?/, '')).split('/')[0] || 'dashboard'; return DEMO || !NEXT[n] ? [] : NEXT[n]().map(x => [x[0], x.slice(1)]); }
   /* When the first page is up, the other pages this person may open are fetched in the background, the most used first. One entry is one
      request to Google, so a click never has to wait for a long one. Two run at a time, which leaves room for what the person asks for. */
-  const WARM = [['members', 'attendance'], ['inbox', 'control'], ['tasks'], ['fin'], ['attendance-log', 'contributions'], ['gm', 'ca'], ['tasks-org'], ['cohort'], ['wings', 'alerts'], ['tasks-team'],
+  const WARM = [['members', 'attendance'], ['inbox', 'control'], ['tasks'], ['fin'], ['attendance-log', 'contributions'], ['gm', 'ca'], ['tasks-org'], ['cohort', 'gate'], ['wings', 'alerts'], ['tasks-team'],
     ['promotions', 'updates', 'recognition'], ['fin-requests', 'fin-ledger'], ['checkins', 'certificates'], ['templates', 'send-email'], ['tasks-structure'], ['blood-requests', 'donations', 'outbox'],
     ['fin-donations', 'fin-accounts'], ['health'], ['settings', 'access'], ['sheets']];
   let warming = 0;

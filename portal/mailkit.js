@@ -65,7 +65,8 @@ window.AuraMailKit = function (settings) {
     contribution_approved: ['Contribution approved', 'Contribution', 'Green'], contribution_rejected: ['Contribution update', 'Contribution', 'Green'],
     recognition_approved: ['Congratulations', 'Recognition', 'Gold'], profile_update_approved: ['Profile updated', 'Profile', 'Sky'],
     profile_update_rejected: ['Profile update', 'Profile', 'Sky'], birthday: ['Happy birthday', 'With love from The Aura', 'Gold'],
-    we_miss_you: ['We miss you', 'The Aura', 'Green'], blood_request: ['Urgent blood request', '{Blood Group} needed', 'Red']
+    we_miss_you: ['We miss you', 'The Aura', 'Green'], blood_request: ['Urgent blood request', '{Blood Group} needed', 'Red'],
+    gate_approved: ['You can join now', 'Online meeting', 'Green']
   };
   const TPL_MODES = ['Normal', 'Body HTML', 'Full HTML'];
   function emailBanner_(t) {

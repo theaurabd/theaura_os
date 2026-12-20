@@ -111,7 +111,7 @@
     em_interview: [EM, 'Interview invitation'], em_selected: [EM, 'Selected'], em_waitlist: [EM, 'Waitlist'], em_not_selected: [EM, 'Not selected'], em_welcome: [EM, 'Welcome'],
     link_launch: [MP, 'Your member page'], link_renewed: [MP, 'Link renewed'], link_reset: [MP, 'New link'], link_resend: [MP, 'Link sent again'], monthly_summary: [MP, 'Monthly summary'],
     contribution_approved: [MC, 'Contribution approved'], contribution_rejected: [MC, 'Contribution not approved'], recognition_approved: [MC, 'Award'], profile_update_approved: [MC, 'Profile updated'],
-    profile_update_rejected: [MC, 'Profile update not approved'], birthday: [MC, 'Birthday'], we_miss_you: [MC, 'We miss you'], blood_request: [MC, 'Blood request to donors']
+    profile_update_rejected: [MC, 'Profile update not approved'], birthday: [MC, 'Birthday'], we_miss_you: [MC, 'We miss you'], blood_request: [MC, 'Blood request to donors'], gate_approved: [MC, 'Meet Gate: approved to join']
   };
   const title = t => (NAMES[t.key] || [])[1] || t.name || String(t.key || '').replace(/_/g, ' ').replace(/^./, x => x.toUpperCase());
   const groupOf = t => (NAMES[t.key] || [])[0] || (t.system ? 'Other automatic emails' : 'Your emails');

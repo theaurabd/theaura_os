@@ -82,6 +82,7 @@
     const more = [];
     const show = () => { if ($('#ib-more')) put($('#ib-more'), html`${more.map(x => html`<a class="card ib-link" href="#/${x[0]}">${ic(x[1])}<span><b>${x[2]}</b><small>${x[3]}</small></span>${ic('arrow')}</a>`)}`); };
     if (can('finance', 'view')) api('finMini').then(f => { if (f.waiting) { more.push(['fin', 'wallet', 'Finance', f.waiting + ' waiting for your signature']); show(); } }).catch(() => {});
+    if (can('gate', 'approve')) api('gtBoot').then(g => { if (g.waiting) { const x = g.meetings.find(y => y.state === 'open' && y.n.ask); more.push(['gate-live/' + x.code, 'shield', 'Meet Gate', g.waiting + ' at the door of an open meeting']); show(); } }).catch(() => {});
     if (can('tasks', 'dashboard')) api('tkMini').then(t => { if (t.attention) { more.push(['tasks-org', 'task', 'Aura Tasks', t.attention + ' need attention']); show(); } }).catch(() => {});
   };
 

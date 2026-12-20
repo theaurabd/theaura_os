@@ -638,3 +638,27 @@ button.em-chk[data-go]:not([data-go=""]) { cursor: pointer; text-decoration: und
   .ct-top { grid-template-columns: minmax(0, 1fr); } .ib-row { flex-wrap: wrap; } .ib-t { flex-basis: calc(100% - 40px); } .ib-a { width: 100%; padding-left: 31px; } .ib-a .btn { flex: 1; justify-content: center; min-height: 40px; } .ib-a label { flex: none; }
   .ib-head { flex-wrap: wrap; } .ib-head .sp { display: none; } .ib-all { flex-basis: 100%; } .ib-head .btn { min-height: 40px; flex: 1; justify-content: center; } .ct-days { flex-wrap: wrap; } .ct-days button { min-height: 36px; min-width: 42px; } .pl { flex-wrap: wrap; }
 }
+
+/* ---------- Meet Gate */
+.gt-li .list-i small { display: block; overflow-wrap: anywhere; }
+.gt-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .gt-bar p { margin: 0; flex: 1 1 260px; color: var(--ink-2); }
+.gt-h { font-size: 15px; margin: 26px 0 0; } .gt-h + .gt-m { margin-top: 10px; }
+.gt-m, .gt-top { display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; } .gt-mt { flex: 1 1 300px; min-width: 0; } .gt-mt p { margin: 5px 0 0; }
+.gt-mh { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; } .gt-mh h3 { font-size: 16px; overflow-wrap: anywhere; } .gt-top .gt-mh h3 { font-size: 19px; } .gt-m.open { border-color: var(--brand); }
+.gt-n { text-align: center; min-width: 72px; color: var(--ink); } .gt-n b { display: block; font-size: 24px; line-height: 1.15; font-variant-numeric: tabular-nums; } .gt-n small { color: var(--ink-3); } .gt-n.ask b, .gt-n.ask small { color: var(--warn); } a.gt-n:hover { text-decoration: none; } a.gt-n:hover small { text-decoration: underline; }
+.gt-a, .gt-b { display: flex; gap: 8px; flex-wrap: wrap; } .gt-top .gt-a { flex-basis: 100%; }
+.gt-ask { border-color: var(--warn); } .gt-p { display: grid; grid-template-columns: minmax(0, 1fr) minmax(110px, 230px) auto; gap: 4px 16px; align-items: center; padding: 11px 0; border-top: 1px solid var(--line); } .gt-ask .sub + .gt-p { margin-top: 10px; }
+.gt-who { display: flex; gap: 11px; align-items: center; min-width: 0; } .gt-who > div { min-width: 0; } .gt-who b, .gt-who small { display: block; overflow-wrap: anywhere; } .gt-who small { color: var(--ink-3); } .gt-who small:empty { display: none; }
+.gt-pic { flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); display: grid; place-items: center; font-weight: 750; font-size: 13px; overflow: hidden; } .gt-pic img { width: 100%; height: 100%; object-fit: cover; }
+.gt-w b, .gt-w small { display: block; } .gt-w small { color: var(--ink-3); overflow-wrap: anywhere; } .gt-b { justify-content: flex-end; }
+.gt-fl { grid-column: 1 / -1; display: flex; gap: 6px; align-items: flex-start; margin: 2px 0 0 51px; font-size: 12.5px; color: var(--warn); overflow-wrap: anywhere; } .gt-fl svg { width: 14px; height: 14px; flex: none; margin-top: 2px; }
+.gt-link, .gt-add { display: flex; gap: 8px; } .gt-link .input, .gt-add .input { flex: 1; min-width: 0; } .gt-add { margin: 12px 0 6px; }
+.gt-f fieldset { border: 0; padding: 0; margin: 0 0 20px; min-width: 0; } .gt-f legend { font-weight: 750; font-size: 15px; padding: 0; margin-bottom: 8px; } .gt-f summary { cursor: pointer; font-weight: 650; margin-bottom: 10px; }
+.gt-ol { margin: 0 0 12px; padding-left: 20px; color: var(--ink-2); } .gt-ol li { margin: 3px 0; } .gt-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; } .gt-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 6px; } .gt-chips .chip:disabled { cursor: default; }
+.gt-dt { display: flex; gap: 18px; align-items: flex-start; } .gt-dt .kv { flex: 1; min-width: 0; } .gt-big { width: 96px; height: 96px; border-radius: 14px; object-fit: cover; } .modal .gt-fl { margin: 12px 0 0; }
+.gt-ck { display: flex; gap: 12px; padding: 10px 0; } .gt-ck + .gt-ck { border-top: 1px solid var(--line); } .gt-ck p { margin: 2px 0 0; color: var(--ink-2); overflow-wrap: anywhere; } .gt-ck svg { color: var(--ink-3); flex: none; } .gt-ck.good svg { color: var(--good); } .gt-ck.bad svg { color: var(--bad); }
+.gt-set .ct-t { flex: 1; } .gt-set .ct-t p { margin: 3px 0 0; color: var(--ink-2); } .gt-set .gt-link { margin-top: 8px; max-width: 560px; } .gt-num { display: flex; gap: 8px; align-items: center; flex: none; } .gt-num .input { width: 80px; }
+@media (max-width: 760px) {
+  .gt-p { grid-template-columns: minmax(0, 1fr); } .gt-w { display: flex; gap: 4px 10px; flex-wrap: wrap; align-items: baseline; padding-left: 51px; } .gt-b { justify-content: flex-start; padding-left: 51px; } .gt-b .btn, .gt-a .btn { min-height: 40px; }
+  .gt-m, .gt-top { align-items: flex-start; } .gt-mt { flex-basis: 100%; } .gt-n { text-align: left; } .gt-2 { grid-template-columns: minmax(0, 1fr); } .gt-add { flex-wrap: wrap; } .gt-add .input { flex-basis: 100%; } .gt-dt { flex-direction: column; } .gt-f .ct-seg { flex-direction: column; } .gt-f .ct-seg button { border-left: 0; min-height: 42px; } .gt-f .ct-seg button + button { border-top: 1px solid var(--line-2); } .gt-num { flex-wrap: wrap; }
+}
