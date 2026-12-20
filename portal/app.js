@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   const CFG = window.AURA_PORTAL || {};
+  if (!window.AURA_PORTAL) { let n = 0; try { n = +sessionStorage.getItem('aura_rc') || 0; sessionStorage.setItem('aura_rc', n + 1); } catch (e) { n = 9; } if (n < 3) setTimeout(() => location.reload(), 1200); return; }      // config.js did not arrive
   const DEMO = !!CFG.DEMO;
   const S = { token: '', boot: null, members: null, membersAt: 0, acts: null, route: '', view: null, dashF: { period: '3m' } };
 
@@ -1566,7 +1567,7 @@
       if (!window.google || !google.accounts || !google.accounts.id) return setTimeout(init, 150);
       google.accounts.id.initialize({ client_id: CFG.GOOGLE_CLIENT_ID, callback: onCredential, auto_select: false, cancel_on_tap_outside: true, ux_mode: 'popup', itp_support: true });
       const g = $('#gsi'); if (!g) return; put(g, '');
-      google.accounts.id.renderButton(g, { theme: 'outline', size: 'large', shape: 'pill', text: 'signin_with', width: Math.min(380, g.clientWidth || 360) });
+      google.accounts.id.renderButton(g, { locale: 'en', theme: 'outline', size: 'large', shape: 'pill', text: 'signin_with', width: Math.min(380, g.clientWidth || 360) });
     };
     init();
   }
