@@ -203,11 +203,11 @@
   }
   setInterval(() => paintLive(), 20000);
   function keep(key, data) { const s = JSON.stringify(data), old = kept.get(key); kept.set(key, { s: s, at: Date.now() }); lastAt = Date.now(); saveKept(); return !old || old.s !== s; }
-  function fetchRead(fn, args) {
+  function fetchRead(fn, args, quiet) {
     const key = keyOf(fn, args);
     if (flying.has(key)) return flying.get(key);
-    live(1);
-    const p = net(fn, args).then(d => ({ data: d, changed: keep(key, d) })).finally(() => { flying.delete(key); live(-1); });
+    if (!quiet) live(1);
+    const p = net(fn, args).then(d => ({ data: d, changed: keep(key, d) })).finally(() => { flying.delete(key); if (!quiet) live(-1); });
     flying.set(key, p); return p;
   }
   async function api(fn, ...args) {
@@ -242,8 +242,8 @@
   const NEXT = { dashboard: () => [['dashboard', S.dashF]], members: () => [['membersList']], attendance: () => [['tabList', 'activities']], activities: () => [['tabList', 'activities']], alerts: () => [['alerts']],
     wings: () => [['wings']], health: () => [['health']], templates: () => [['tplList']], 'send-email': () => [['mailInfo'], ['planList']], inbox: () => [['inbox']], control: () => [['controlGet'], ['planList']], access: () => [['accList']], settings: () => [['settingsGet']],
     fin: () => [['finBoot'], ['finSummary', { board: '' }]], 'fin-ledger': () => [['finBoot'], ['finLedger']], 'fin-requests': () => [['finBoot'], ['finRequests']], 'fin-donations': () => [['finBoot'], ['finDonations']], 'fin-accounts': () => [['finBoot'], ['finAccounts']],
-    tasks: () => [['tkMe']], 'tasks-team': () => [['tkLeader']], 'tasks-org': () => [['tkDash']], 'tasks-structure': () => [['tkStruct']], cohort: () => [['coBoot']], sheets: () => [['shList']] };
-  function aheadOf(name) { const n = NEXT[name] || (TBL[name] ? () => [['tabList', name]] : null); if (n && !DEMO) ahead(n()); }
+    tasks: () => [['tkMe']], 'tasks-team': () => [['tkLeader']], 'tasks-org': () => [['tkDash']], 'tasks-structure': () => [['tkStruct']], 'tasks-system': () => [['tkSys']], 'fin-settings': () => [['finSettingsGet']], certificates: () => [['tabList', 'certificates'], ['certTypes']], cohort: () => [['coBoot']], sheets: () => [['shList']] };
+  function aheadOf(name) { const n = NEXT[name] || (TBL[name] ? () => [['tabList', TBL[name].res]] : null); if (n && !DEMO) ahead(n()); }
 
   /* Kept answers survive a page reload in this tab only: not after sign-out, another sign-in, closing the tab or 30 minutes. */
   const saveKept = debounceLate(() => {
@@ -1586,8 +1586,25 @@
   }
   /** What the page in the address bar is going to ask for. */
   function firstReads() { const n = decodeURIComponent(location.hash.replace(/^#\/?/, '')).split('/')[0] || 'dashboard'; return DEMO || !NEXT[n] ? [] : NEXT[n]().map(x => [x[0], x.slice(1)]); }
-  /** When the first page is up, the pages people open most are fetched in the background. */
-  function warm() { if (!DEMO) setTimeout(() => { if (S.boot) ['members', 'attendance', 'alerts'].filter(n => navOk(NAVMAP[n] || {})).forEach(aheadOf); }, 2500); }
+  /* When the first page is up, the other pages this person may open are fetched in the background, the most used first. One entry is one
+     request to Google, so a click never has to wait for a long one. Two run at a time, which leaves room for what the person asks for. */
+  const WARM = [['members', 'attendance'], ['inbox', 'control'], ['tasks'], ['fin'], ['attendance-log', 'contributions'], ['gm', 'ca'], ['tasks-org'], ['cohort'], ['wings', 'alerts'], ['tasks-team'],
+    ['promotions', 'updates', 'recognition'], ['fin-requests', 'fin-ledger'], ['checkins', 'certificates'], ['templates', 'send-email'], ['tasks-structure'], ['blood-requests', 'donations', 'outbox'],
+    ['fin-donations', 'fin-accounts'], ['health'], ['settings', 'access'], ['sheets']];
+  let warming = 0;
+  function warm() {
+    if (DEMO || (navigator.connection && navigator.connection.saveData)) return;
+    const turn = ++warming, token = S.token, list = WARM.slice();
+    const lane = async () => {
+      while (list.length && turn === warming && S.boot && S.token === token) {
+        const reads = [];
+        list.shift().filter(n => navOk(NAVMAP[n])).forEach(n => (NEXT[n] ? NEXT[n]() : TBL[n] ? [['tabList', TBL[n].res]] : []).forEach(x => { if (!kept.has(keyOf(x[0], x.slice(1)))) reads.push(x); }));
+        if (document.hidden) await new Promise(ok => document.addEventListener('visibilitychange', ok, { once: true }));
+        await Promise.all(reads.map(x => fetchRead(x[0], x.slice(1), true).catch(() => {})));
+      }
+    };
+    setTimeout(lane, 1500); setTimeout(lane, 2300);          // not at the same moment, or the two would travel as one long request
+  }
 
   /* ================================================================ shared with finance.js, tasks.js, cohort.js */
   window.AuraApp = { S, html, raw, esc, put, $, $$, num, nice, today, can, copy, csv, tsv, takaWords, tk, printDoc, printTable, ptable, popMenu, waLink, ic, toast,
