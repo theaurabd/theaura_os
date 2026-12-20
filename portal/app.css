@@ -162,7 +162,7 @@ textarea.input { min-height: 84px; resize: vertical; line-height: 1.45; }
 .list-i .when { width: 46px; text-align: center; flex: none; border-radius: 10px; background: var(--brand-soft); color: var(--brand); padding: 4px 0; line-height: 1.1; }
 .list-i .when b { display: block; font-size: 17px; } .list-i .when small { font-size: 11px; font-weight: 700; }
 .list-i .t { min-width: 0; flex: 1; } .list-i .t b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.list-i .t small { color: var(--ink-3); }
+.list-i .t small { color: var(--ink-3); overflow-wrap: anywhere; }
 .list-i .t small.one { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------- charts */

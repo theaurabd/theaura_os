@@ -1616,5 +1616,7 @@
   try { if (localStorage.getItem('aura_theme') === 'dark') document.documentElement.dataset.aura = 'dark'; } catch (e) {}
   if (!DEMO && window.top !== window.self) { document.body.textContent = 'Open the Aura portal in its own tab.'; return; }
   let saved = ''; try { saved = sessionStorage.getItem('aura_t') || ''; } catch (e) {}
-  if (DEMO) start('demo-token'); else if (saved) start(saved); else loginView();
+  // finance.js, tasks.js, cohort.js and control.js add their pages to the menu first
+  const begin = () => { if (DEMO) start('demo-token'); else if (saved) start(saved); else loginView(); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', begin); else begin();
 })();
