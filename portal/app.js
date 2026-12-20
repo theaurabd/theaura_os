@@ -143,25 +143,140 @@
   const ic = n => raw('<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + (IC[n] || IC.grid) + '</svg>');
 
   /* ================================================================ api */
-  async function api(fn, ...args) {
-    if (DEMO) return window.AURA_DEMO(fn, args);
+  /* Google needs 2 to 4 seconds to answer any request, however small. So: answers are kept for this tab and shown at once while a
+     newer copy is fetched behind the page, requests made together travel as one, and likely next pages are fetched ahead. */
+  const READS = { dashboard: 'os', membersList: 'os', memberGet: 'os', tabList: 'os', leaderboard: 'os', impact: 'os', alerts: 'os', health: 'os', wings: 'os', certTypes: 'os', inbox: 'os',
+    tplList: 'mail', tplLoad: 'mail', mailInfo: 'mail', accList: 'acc', audit: 'acc', settingsGet: 'set', sysStatus: 'set', controlGet: 'set', planList: 'mail',
+    finBoot: 'fin', finSummary: 'fin', finLedger: 'fin', finDonations: 'fin', finProject: 'fin', finRequests: 'fin', finAccounts: 'fin', finReport: 'fin', finMini: 'fin', finSettingsGet: 'fin',
+    tkMe: 'tk', tkLeader: 'tk', tkDash: 'tk', tkMini: 'tk', tkStruct: 'tk', tkSys: 'tk', coBoot: 'co', coMini: 'co', coView: 'co', shList: 'co' };
+  // Always fetched, but they change nothing
+  const LOOKS = /^(tabRow|attLoad|attQr|bloodSearch|finVoucher|tplPreview|tplTest|tkHistory|mailPreview|certCheck|certLoad|mergePreview|shRead|shTabs|connGet|connTest|ping|ver|boot|login|logout|batch|memberLink|attFind)$/;
+  const FRESH = 20000, KEEP = 30 * 60000, kept = new Map(), flying = new Map();
+  const keyOf = (fn, args) => fn + JSON.stringify(args);
+  const groupOf = fn => READS[fn] || (/^fin/.test(fn) ? 'fin' : /^tk/.test(fn) ? 'tk' : /^(co|sh)[A-Z]/.test(fn) ? 'co' : /^(tpl|mail|plan)/.test(fn) ? 'mail' : /^(acc|user|role|signOut)/.test(fn) ? 'acc' : /^(setting|sys|conn|control)/.test(fn) ? 'set' : 'os');
+  let used = new Set(), touched = false, noBatch = DEMO, noVer = DEMO, busyN = 0, lastAt = 0;
+
+  async function post(fn, args) {
     let res;
     try {
       res = await fetch(CFG.API_URL, { method: 'POST', body: JSON.stringify({ t: S.token, fn: fn, args: args }), redirect: 'follow', cache: 'no-store', credentials: 'omit' });
     } catch (e) { throw new Error('Could not reach the server. Check your internet connection.'); }
     let j;
     try { j = await res.json(); } catch (e) { throw new Error('The server sent an unexpected answer. Is the API URL in config.js right?'); }
-    if (!j.ok) {
-      if (j.code === 'AUTH' && fn !== 'login') { signOut(j.error); }
-      const e = new Error(j.error || 'Something went wrong.'); e.code = j.code; throw e;
-    }
-    return j.data;
+    if (j.v && j.v !== S.ver) { S.ver = j.v; kept.forEach(x => { x.at = 0; }); }        // something changed since the kept answers
+    return j;
   }
+  function open_(j, fn) {
+    if (j.ok) return j.data;
+    if (j.code === 'AUTH' && fn !== 'login') signOut(j.error);
+    const e = new Error(j.error || 'Something went wrong.'); e.code = j.code; throw e;
+  }
+  let queue = null;
+  /** Reads asked for at the same moment go out as one request. */
+  function net(fn, args) {
+    if (DEMO) return window.AURA_DEMO(fn, args);
+    if (noBatch || (!READS[fn] && fn !== 'boot')) return post(fn, args).then(j => open_(j, fn));
+    return new Promise((ok, no) => {
+      if (!queue) { queue = []; setTimeout(flush, 0); }
+      queue.push({ fn: fn, args: args, ok: ok, no: no });
+    });
+  }
+  async function flush() {
+    const q = queue; queue = null;
+    const each = x => post(x.fn, x.args).then(j => x.ok(open_(j, x.fn))).catch(x.no);
+    for (let i = 0; i < q.length; i += 6) {
+      const part = q.slice(i, i + 6);
+      if (part.length === 1) { each(part[0]); continue; }
+      post('batch', [part.map(x => [x.fn, x.args])]).then(j => {
+        if (!j.ok && /Unknown request/.test(j.error || '')) { noBatch = true; part.forEach(each); return; }
+        const list = open_(j, 'batch');
+        part.forEach((x, n) => { try { x.ok(open_(list[n], x.fn)); } catch (e) { x.no(e); } });
+      }).catch(e => part.forEach(x => x.no(e)));
+    }
+  }
+  function live(n) { busyN = Math.max(0, busyN + n); paintLive(); }
+  function paintLive() {
+    const el = $('#live'); if (!el) return;
+    const s = Math.round((Date.now() - lastAt) / 1000);
+    el.classList.toggle('busy', busyN > 0);
+    el.lastChild.textContent = busyN ? 'Updating' : s < 60 ? 'Up to date' : s < 3600 ? Math.round(s / 60) + ' min ago' : 'Refresh';
+  }
+  setInterval(() => paintLive(), 20000);
+  function keep(key, data) { const s = JSON.stringify(data), old = kept.get(key); kept.set(key, { s: s, at: Date.now() }); lastAt = Date.now(); saveKept(); return !old || old.s !== s; }
+  function fetchRead(fn, args) {
+    const key = keyOf(fn, args);
+    if (flying.has(key)) return flying.get(key);
+    live(1);
+    const p = net(fn, args).then(d => ({ data: d, changed: keep(key, d) })).finally(() => { flying.delete(key); live(-1); });
+    flying.set(key, p); return p;
+  }
+  async function api(fn, ...args) {
+    while (args.length && args[args.length - 1] === undefined) args.pop();
+    if (!READS[fn]) {
+      const d = await net(fn, args);
+      if (!LOOKS.test(fn) && !(d && d.needConfirm)) wrote(fn);
+      return d;
+    }
+    const key = keyOf(fn, args), hit = kept.get(key); used.add(key);
+    if (!hit) return (await fetchRead(fn, args)).data;
+    if (Date.now() - hit.at > FRESH) fetchRead(fn, args).then(r => { if (r.changed && used.has(key)) newer(); }).catch(() => {});
+    return JSON.parse(hit.s);
+  }
+  /** After a change: its own area is fetched again, the rest is shown at once and checked behind the page. */
+  function wrote(fn) {
+    const g = groupOf(fn);
+    kept.forEach((x, k) => { if (READS[k.slice(0, k.indexOf('['))] === g) kept.delete(k); else x.at = 0; });
+    if (g === 'os') { S.members = null; S.acts = null; } if (g === 'fin') S.finB = null; if (g === 'co') S.coB = null;
+  }
+  /** A newer copy arrived for the open page: redraw it, or ask first when the person is already working on it. */
+  const newer = debounceLate(() => {
+    if (!S.boot || !$('#content') || S.hold) return;
+    if (!touched && !$('.drawer,.modal')) { route(true); return; }
+    if ($('#newer')) return;
+    const b = document.createElement('button'); b.id = 'newer'; b.className = 'newer'; b.type = 'button'; b.textContent = 'New data is ready. Show it';
+    b.onclick = () => { b.remove(); route(true); }; document.body.appendChild(b);
+  }, 80);
+  function debounceLate(f, ms) { let t; return () => { clearTimeout(t); t = setTimeout(f, ms); }; }
+  /** Fetches ahead without showing anything; errors do not matter here. */
+  function ahead(list) { list.forEach(x => { const key = keyOf(x[0], x.slice(1)), h = kept.get(key); if (!h || Date.now() - h.at > 5 * 60000) fetchRead(x[0], x.slice(1)).catch(() => {}); }); }
+  const NEXT = { dashboard: () => [['dashboard', S.dashF]], members: () => [['membersList']], attendance: () => [['tabList', 'activities']], activities: () => [['tabList', 'activities']], alerts: () => [['alerts']],
+    wings: () => [['wings']], health: () => [['health']], templates: () => [['tplList']], 'send-email': () => [['mailInfo'], ['planList']], inbox: () => [['inbox']], control: () => [['controlGet'], ['planList']], access: () => [['accList']], settings: () => [['settingsGet']],
+    fin: () => [['finBoot'], ['finSummary', { board: '' }]], 'fin-ledger': () => [['finBoot'], ['finLedger']], 'fin-requests': () => [['finBoot'], ['finRequests']], 'fin-donations': () => [['finBoot'], ['finDonations']], 'fin-accounts': () => [['finBoot'], ['finAccounts']],
+    tasks: () => [['tkMe']], 'tasks-team': () => [['tkLeader']], 'tasks-org': () => [['tkDash']], 'tasks-structure': () => [['tkStruct']], cohort: () => [['coBoot']], sheets: () => [['shList']] };
+  function aheadOf(name) { const n = NEXT[name] || (TBL[name] ? () => [['tabList', name]] : null); if (n && !DEMO) ahead(n()); }
+
+  /* Kept answers survive a page reload in this tab only: not after sign-out, another sign-in, closing the tab or 30 minutes. */
+  const saveKept = debounceLate(() => {
+    if (DEMO || !S.token || !S.boot) return;
+    let room = 3500000; const out = [];
+    Array.from(kept).sort((x, y) => y[1].at - x[1].at).forEach(x => { if (x[1].s.length < 900000 && x[1].s.length < room) { room -= x[1].s.length; out.push([x[0], x[1].s]); } });
+    try { sessionStorage.setItem('aura_c', JSON.stringify({ t: S.token.slice(-24), at: Date.now(), boot: S.boot, list: out })); } catch (e) { try { sessionStorage.removeItem('aura_c'); } catch (x) {} }
+  }, 1500);
+  function loadKept(token) {
+    try {
+      const c = JSON.parse(sessionStorage.getItem('aura_c') || 'null');
+      if (!c || c.t !== token.slice(-24) || Date.now() - c.at > KEEP) { sessionStorage.removeItem('aura_c'); return null; }
+      c.list.forEach(x => kept.set(x[0], { s: x[1], at: 0 })); return c.boot;
+    } catch (e) { return null; }
+  }
+  function forget() { kept.clear(); flying.clear(); used = new Set(); try { sessionStorage.removeItem('aura_c'); } catch (e) {} }
+
+  /** Once a minute, while the portal is in view: did anyone change anything, here or in the sheets? */
+  setInterval(async () => {
+    if (noVer || !S.boot || !S.token || document.hidden) return;
+    const old = S.ver;
+    try {
+      const j = await post('ver', []);
+      if (!j.ok) { if (j.code === 'AUTH') signOut(j.error); else if (/Unknown request/.test(j.error || '')) noVer = true; return; }
+      if (old && j.v !== old) used.forEach(k => { const i = k.indexOf('['), fn = k.slice(0, i); fetchRead(fn, JSON.parse(k.slice(i))).then(r => { if (r.changed && used.has(k)) newer(); }).catch(() => {}); });
+    } catch (e) {}
+  }, 60000);
+  ['pointerdown', 'keydown'].forEach(n => document.addEventListener(n, e => { if (e.target.closest && e.target.closest('#content')) touched = true; }, true));
   async function run(btn, fn, ...args) {
-    if (btn) btn.disabled = true;
-    try { const r = await api(fn, ...args); if (r && r.msg) toast(r.msg, 'good'); return r; }
+    if (btn) { btn.disabled = true; btn.classList.add('busy'); }
+    try { const r = await api(fn, ...args); if (r && r.msg && !r.needConfirm) toast(r.msg, 'good'); return r; }
     catch (e) { toast(e.message, 'bad'); throw e; }
-    finally { if (btn) btn.disabled = false; }
+    finally { if (btn) { btn.disabled = false; btn.classList.remove('busy'); } }
   }
   async function membersLite(force) {
     if (!can('members', 'view')) return [];
@@ -202,11 +317,13 @@
       m.querySelector('[data-ok]').onclick = () => { closeLayer(); res(true); };
     });
   }
-  function askText(title, label, ph, okLabel) {
+  function askText(title, label, ph, okLabel, value) {
     return new Promise(res => {
-      const m = modal(title, '', html`<label class="f">${label}</label><input class="input" id="askv" placeholder="${ph || ''}">`, html`<button class="btn" data-no>Cancel</button><button class="btn pri" data-ok>${okLabel || 'Save'}</button>`);
+      const m = modal(title, '', html`<label class="f">${label}</label><input class="input" id="askv" placeholder="${ph || ''}" value="${value || ''}">`, html`<button class="btn" data-no>Cancel</button><button class="btn pri" data-ok>${okLabel || 'Save'}</button>`);
       m.querySelector('[data-no]').onclick = () => { closeLayer(); res(null); };
       m.querySelector('[data-ok]').onclick = () => { const v = $('#askv').value.trim(); closeLayer(); res(v || null); };
+      $('#askv').onkeydown = e => { if (e.key === 'Enter') m.querySelector('[data-ok]').click(); };
+      setTimeout(() => { const i = $('#askv'); if (i) i.select(); }, 60);
     });
   }
   document.addEventListener('click', e => { const c = e.target.closest('[data-copy]'); if (c && !e.defaultPrevented) { e.preventDefault(); e.stopPropagation(); copy(c.dataset.copy, c.dataset.copyWhat || 'Copied text'); } }, true);
@@ -324,7 +441,10 @@
     const d = opts.data, cols = d.cols.filter(c => c !== '_r');
     const rIdx = d.cols.indexOf('_r');
     const rows = d.rows.map(r => { const o = {}; if (rIdx >= 0) { d.cols.forEach((c, i) => { o[c] = r[i]; }); o._r = r[rIdx]; } else { o._r = r[0]; cols.forEach((c, i) => { o[c] = r[i + 1]; }); } return o; });
-    const st = { q: '', f: {}, sort: opts.sort || null, page: 0, size: opts.pageSize || 50, vis: (opts.show || cols).filter(c => cols.indexOf(c) >= 0), sel: new Set(), quick: opts.quickDefault || '' };
+    const st = { q: '', f: {}, sort: opts.sort || null, page: 0, size: opts.pageSize || 50, vis: (opts.show || cols).filter(c => cols.indexOf(c) >= 0), sel: new Set(), quick: opts.quickDefault || '', view: '' };
+    const views = opts.views || [], vk = opts.saveAs ? 'aura_lists_' + opts.saveAs : '';
+    let mine = []; try { mine = vk ? JSON.parse(localStorage.getItem(vk) || '[]') : []; } catch (e) {}
+    const viewNow = () => views.find(v => v.name === st.view);
     if (!st.vis.length) st.vis = cols.slice(0, 8);
     Object.assign(st.f, opts.filterDefault || {});
     const facets = (opts.facets || []).filter(c => cols.indexOf(c) >= 0);
@@ -333,6 +453,7 @@
     function filtered() {
       const q = st.q.toLowerCase();
       let out = rows.filter(r => {
+        if (st.view && viewNow() && !viewNow().test(r)) return false;
         for (const c in st.f) if (st.f[c] && String(r[c]) !== st.f[c]) return false;
         if (st.quick && opts.quick && String(r[opts.quick.col]) !== st.quick) return false;
         if (q && !cols.some(c => String(r[c] === undefined ? '' : r[c]).toLowerCase().indexOf(q) >= 0)) return false;
@@ -356,17 +477,19 @@
       if ((d.types || {})[c] === 'number' && v !== '') return num(v);
       return v;
     }
-    const isNum = c => (d.types || {})[c] === 'number' || ['Points', 'Hours', 'Participation %'].indexOf(c) >= 0;
-    put(mount, html`<div class="tbar">
+    const isNum = c => (d.types || {})[c] === 'number' || ['Points', 'Hours', 'Participation %', 'Missed in a Row'].indexOf(c) >= 0;
+    put(mount, html`<div class="tbar folds">
         <div class="search-t">${ic('search')}<input class="input" data-q placeholder="Search ${num(rows.length, 0)} rows" aria-label="Search"></div>
+        <button class="btn fold" data-fold aria-expanded="false">${ic('cols')}Filters and tools<b data-fn></b></button>
         ${facets.map(c => html`<select class="input" data-f="${c}" aria-label="${c}"><option value="">${c}: all</option>${uniq(c).map(v => html`<option value="${v}" ${st.f[c] === v ? raw('selected') : ''}>${c}: ${v}</option>`)}</select>`)}
         <span class="sp"></span>${opts.tools || ''}
         <button class="btn sm" data-cols title="Choose columns">${ic('cols')}Columns</button>
         ${opts.noCsv ? '' : html`<button class="btn sm" data-copyt title="Copy the filtered rows, or one column, to paste anywhere">${ic('copy')}Copy</button><button class="btn sm" data-pdf title="Print or save the filtered rows as a PDF">${ic('print')}PDF</button><button class="btn sm" data-csv title="Download the filtered rows as CSV">${ic('down')}CSV</button>`}
       </div>
       ${opts.quick ? html`<div class="row" style="margin-bottom:12px">${[''].concat(opts.quick.values).map(v => html`<button class="chip ${st.quick === v ? 'on' : ''}" data-quick="${v}">${v || 'All'} <b>${v ? rows.filter(r => String(r[opts.quick.col]) === v).length : rows.length}</b></button>`)}</div>` : ''}
-      <div data-bulk></div><div class="twrap"><table class="t"><thead></thead><tbody></tbody></table></div><div class="pager"></div>`);
+      ${views.length ? html`<div class="row" data-views style="margin-bottom:12px"></div>` : ''}<div data-bulk></div><div class="twrap"><table class="t"><thead></thead><tbody></tbody></table></div><div class="pager"></div>`);
     function draw() {
+      const fn = mount.querySelector('[data-fn]'), nf = Object.keys(st.f).filter(k => st.f[k]).length; if (fn) fn.textContent = nf ? ' · ' + nf : '';
       const list = filtered(), pages = Math.max(1, Math.ceil(list.length / st.size));
       if (st.page >= pages) st.page = pages - 1;
       const slice = list.slice(st.page * st.size, (st.page + 1) * st.size);
@@ -378,6 +501,23 @@
       put(bb, opts.select && st.sel.size ? html`<div class="bulkbar">${st.sel.size} selected ${(opts.bulk || []).map((b, i) => html`<button class="btn sm" data-bulkrun="${i}">${b.label}</button>`)}<button class="btn sm ghost" data-clear>Clear</button></div>` : '');
       api.last = list;
     }
+    function drawViews() {
+      const b = mount.querySelector('[data-views]'); if (!b) return;
+      put(b, html`${views.map(v => [v, rows.filter(v.test).length]).filter(x => x[1] || st.view === x[0].name).map(x => html`<button class="chip ${st.view === x[0].name ? 'on' : ''}" data-view="${x[0].name}" title="${x[0].hint || ''}">${x[0].name} <b>${x[1]}</b></button>`)}
+        ${mine.map((v, i) => html`<span class="chip ${st.mine === i ? 'on' : ''}"><button data-mine="${i}">${v.name}</button><button data-minedel="${i}" aria-label="${'Remove the list ' + v.name}">${ic('x')}</button></span>`)}${vk ? html`<button class="chip add" data-keep title="Keep this search, filters and columns on this device">${ic('plus')}Save this list</button>` : ''}`);
+    }
+    function showState() { mount.querySelector('[data-q]').value = st.q; $$('[data-f]', mount).forEach(x => { x.value = st.f[x.dataset.f] || ''; }); st.page = 0; drawViews(); draw(); }
+    const keepMine = () => { try { localStorage.setItem(vk, JSON.stringify(mine)); } catch (e) {} };
+    async function viewClick(t) {
+      if (t.dataset.view !== undefined) { const v = views.find(x => x.name === t.dataset.view), off = st.view === v.name; st.mine = undefined; st.view = off ? '' : v.name; st.f = Object.assign({}, opts.filterDefault || {}, off ? {} : v.f || {}); if (opts.show) st.vis = opts.show.slice(0, 2).concat(off ? [] : v.cols || [], opts.show.slice(2)).filter((c, i, a) => cols.indexOf(c) >= 0 && a.indexOf(c) === i); st.sort = !off && v.sort ? v.sort : opts.sort || null; return showState(); }
+      if (t.dataset.mine !== undefined) { const i = +t.dataset.mine, v = mine[i]; if (st.mine === i) { st.mine = undefined; st.view = ''; st.q = ''; st.f = Object.assign({}, opts.filterDefault || {}); } else { st.mine = i; st.view = v.view || ''; st.q = v.q || ''; st.f = Object.assign({}, v.f); st.sort = v.sort || st.sort; const c = (v.vis || []).filter(x => cols.indexOf(x) >= 0); if (c.length) st.vis = c; } return showState(); }
+      if (t.dataset.minedel !== undefined) { const v = mine[+t.dataset.minedel]; if (!await confirmBox('Remove saved list', 'Remove “' + v.name + '”? No member is changed.', 'Remove')) return; mine.splice(+t.dataset.minedel, 1); st.mine = undefined; keepMine(); return drawViews(); }
+      const n = await askText('Save this list', 'Keeps the search, filters, order and columns on this device', '', 'Save', ''); if (!n) return;
+      mine.push({ name: n.slice(0, 40), view: st.view, q: st.q, f: st.f, sort: st.sort, vis: st.vis }); st.mine = mine.length - 1; keepMine(); drawViews(); toast('Saved. You find it above the table.', 'good');
+    }
+    mount.addEventListener('click', e => { const t = e.target.closest('[data-view],[data-mine],[data-minedel],[data-keep]'); if (t) viewClick(t);
+      const f = e.target.closest('[data-fold]'); if (f) f.setAttribute('aria-expanded', f.parentNode.classList.toggle('open')); });
+    drawViews();
     mount.addEventListener('input', debounce(e => { if (e.target.matches('[data-q]')) { st.q = e.target.value.trim(); st.page = 0; draw(); } }, 150));
     mount.addEventListener('change', e => {
       const t = e.target;
@@ -617,7 +757,7 @@
   }
   /** A page that is not in the menu (for example one project). */
   function addRoute(name, label, icon, mod, act) { NAVMAP[name] = { label: label, icon: icon, mod: mod, act: act, hidden: true }; }
-  const navOk = info => !!info && S.boot.visible.indexOf(info.mod) >= 0 && (!info.act || can(info.mod, info.act));
+  const navOk = info => !!info && (typeof info.act === 'function' ? info.act() : S.boot.visible.indexOf(info.mod) >= 0 && (!info.act || can(info.mod, info.act)));
 
   /* ---------- dashboard */
   PAGES.dashboard = async (m) => {
@@ -704,8 +844,8 @@
     if (can('members', 'bulk')) bulk.push({ label: 'Change a field…', run: ids => bulkChange(ids) });
     const T = Table(box, { data: d, csvName: 'members', select: can('members', 'bulk'), bulk: bulk, tools: tools, sort: { col: 'Full Name', dir: 1 },
       show: ['Member ID', 'Full Name', 'Current Stage', 'Cohort', 'Wing', 'Status', 'Phone', 'Points', 'Hours', 'Participation %', 'Last Seen'],
-      facets: ['Status', 'Current Stage', 'Cohort', 'Wing', 'Area', 'Gender', 'Blood Group'], filterDefault: { Status: 'Active' },
-      render: { 'Full Name': (v, r) => html`<span class="row" style="gap:8px;flex-wrap:nowrap"><span class="avatar">${initials(v)}</span><b>${v}</b></span>`, 'Status': v => pill(v), 'Last Seen': v => v ? nice(v) : html`<span class="muted">never</span>`, 'Participation %': v => v === null || v === '' ? '—' : num(v, 0) + '%' },
+      facets: ['Status', 'Current Stage', 'Cohort', 'Wing', 'Area', 'Gender', 'Blood Group'], filterDefault: { Status: 'Active' }, saveAs: 'members', views: memberViews(),
+      render: { 'Full Name': (v, r) => html`<span class="row" style="gap:8px;flex-wrap:nowrap"><span class="avatar">${initials(v)}</span><b>${v}</b></span>`, 'Status': v => pill(v), 'Former': v => v ? html`<span class="pill warn">${formerLabel(v)}</span>` : '', 'Missing': v => v ? html`<span class="pill bad">${v}</span>` : '', 'Joining Date': v => v ? nice(v) : '', 'CM Term End': v => v ? nice(v) : '', 'Last Seen': v => v ? nice(v) : html`<span class="muted">never</span>`, 'Participation %': v => v === null || v === '' ? '—' : num(v, 0) + '%' },
       onRow: r => { location.hash = '#/member/' + encodeURIComponent(r['Member ID']); } });
     box.addEventListener('click', e => {
       const t = e.target.closest('[data-tool]'); if (!t) return;
@@ -729,6 +869,18 @@
       el.querySelector('[data-ok]').onclick = async e => { try { await run(e.currentTarget, 'membersBulk', ids, $('#bf').value, $('#bv').value); closeLayer(); PAGES.members(m); } catch (x) {} };
     }
   };
+  /** Ready lists above the member table: the questions HR asks every week. */
+  function memberViews() {
+    const plus = n => { const d = new Date(today() + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }, now = today(), day = v => String(v || '').slice(0, 10);
+    const on = r => r['Status'] === 'Active';
+    return [
+      { name: 'Missed 3 in a row', hint: 'Absent at the last three or more activities recorded for them', test: r => on(r) && r['Missed in a Row'] >= 3, cols: ['Missed in a Row'], sort: { col: 'Missed in a Row', dir: -1 } },
+      { name: 'CM term ends in 30 days', hint: 'Core Members to renew or thank', test: r => on(r) && r['Current Stage'] === 'Core Member' && day(r['CM Term End']) >= now && day(r['CM Term End']) <= plus(30), cols: ['CM Term End'], sort: { col: 'CM Term End', dir: 1 } },
+      { name: 'Former Core Members', hint: 'They were Core Members before, also those who left', test: r => r['Former'] === 'Core Member', f: { Status: '' }, cols: ['Former', 'CM Term End'] },
+      { name: 'Phone or email missing', hint: 'Emails and WhatsApp messages do not reach them', test: r => on(r) && !!r['Missing'], cols: ['Missing'] },
+      { name: 'Joined in the last 30 days', test: r => on(r) && day(r['Joining Date']) > plus(-30) && day(r['Joining Date']) <= now, cols: ['Joining Date'], sort: { col: 'Joining Date', dir: -1 } },
+      { name: 'Never came', hint: 'Active, but no activity on record', test: r => on(r) && !r['Last Seen'], cols: ['Joining Date'], sort: { col: 'Joining Date', dir: 1 } }];
+  }
   function memberFormFields() {
     const L = S.boot.lists, hide = S.boot.me.hide || [];
     return [['Full Name', 'text'], ['Phone', 'text', null, '01XXXXXXXXX'], ['WhatsApp', 'text', null, '01XXXXXXXXX'], ['Personal Email', 'text'], ['Gender', 'text', ['Male', 'Female', 'Other', 'Prefer not to say']],
@@ -766,7 +918,7 @@
     const tabs = [['history', 'Activity (' + d.history.length + ')'], ['profile', 'Details'], ['journey', 'Journey'], ['recog', 'Recognition (' + (d.recognitions.length + d.certificates.length) + ')'], ['contrib', 'Contributions (' + d.contributions.length + ')'], ['blood', 'Blood']];
     put(m, html`<div class="stack">
       <div class="card"><div class="prof"><div class="big">${initials(d.name)}</div><div style="flex:1;min-width:220px"><h2>${d.name}</h2>
-        <div class="row" style="margin-top:6px">${[p['Current Stage'], p['Cohort'], p['Wing']].filter(Boolean).map(x => html`<span class="pill brand">${x}</span>`)}${pill(p['Status'])}<span class="muted small">${d.id}${s.days !== null ? ' · ' + num(s.days, 0) + ' days with The Aura' : ''}${s.lastSeen ? ' · last seen ' + nice(s.lastSeen) : ''}</span></div>
+        <div class="row" style="margin-top:6px">${[p['Current Stage'], p['Cohort'], p['Wing']].filter(Boolean).map(x => html`<span class="pill brand">${x}</span>`)}${pill(p['Status'])}${d.former && !/^former/i.test(p['Status']) ? html`<span class="pill warn">${formerLabel(d.former)}</span>` : ''}${d.missed >= 3 && p['Status'] === 'Active' ? html`<span class="pill bad">Missed ${d.missed} in a row</span>` : ''}<span class="muted small">${d.id}${s.days !== null ? ' · ' + num(s.days, 0) + ' days with The Aura' : ''}${s.lastSeen ? ' · last seen ' + nice(s.lastSeen) : ''}</span></div>
         ${d.alerts.length ? html`<div class="row" style="margin-top:8px">${d.alerts.map(a => html`<span class="pill ${tone(a.type)}">${a.type}: ${a.detail}</span>`)}</div>` : ''}</div>
         <div class="row">${p['WhatsApp'] || p['Phone'] ? html`<a class="btn sm" target="_blank" rel="noopener" href="${waLink(p['WhatsApp'] || p['Phone']) || '#'}">${ic('phone')}WhatsApp</a>` : ''}
           ${d.editable ? html`<button class="btn sm" data-a="move">${ic('up')}Promotion / exit</button>` : ''}
@@ -786,7 +938,7 @@
         const L = S.boot.lists, opt = { 'Current Stage': L.stages, 'Joined As': L.stages, 'Cohort': L.cohorts, 'Wing': L.wings, 'Status': L.statuses, 'Area': L.areas, 'Blood Group': L.blood, 'Willing to Donate': ['Yes', 'No'], 'Gender': ['Male', 'Female', 'Other', 'Prefer not to say'], 'T-Shirt Size': L.tshirt, 'Data Consent': ['Yes', 'No'] };
         return html`<div class="fgrid" id="pform">${keys.map(k => field(k, p[k], { ro: k === 'Member ID', options: opt[k], type: /date|term (start|end)/i.test(k) ? 'date' : 'text' }))}</div><div class="row" style="justify-content:flex-end;margin-top:14px"><span class="muted small">Stage, status and wing changes are logged in 02 Journey.</span><button class="btn pri" data-a="saveprof">Save details</button></div>`;
       },
-      journey: () => d.journey.length ? html`<div class="tl">${d.journey.map(j => html`<div><b>${j.event}</b>${j.from || j.to ? html` · ${j.from || '—'} → ${j.to || '—'}` : ''}<div class="muted small">${nice(j.day)}${j.note ? ' · ' + j.note : ''}</div></div>`)}</div>` : html`<div class="empty">No journey events.</div>`,
+      journey: () => d.journey.length || (d.held || []).length ? html`${(d.held || []).length ? html`<h4 class="held-h">Roles held</h4><div class="held">${d.held.map(h => html`<div class="${h.to ? '' : 'on'}"><b>${h.stage}</b><small>${h.from ? nice(h.from) : 'Start not recorded'} to ${h.to ? nice(h.to) : 'now'}</small></div>`)}</div><h4 class="held-h">Everything recorded</h4>` : ''}<div class="tl">${d.journey.map(j => html`<div><b>${j.event}</b>${j.from || j.to ? html` · ${j.from || '—'} → ${j.to || '—'}` : ''}<div class="muted small">${nice(j.day)}${j.note ? ' · ' + j.note : ''}</div></div>`)}</div>` : html`<div class="empty">No journey events.</div>`,
       recog: () => html`<h3 style="margin:0 0 8px">Recognitions</h3>${d.recognitions.length ? d.recognitions.map(r => html`<div class="list-i"><span class="avatar">${ic('award')}</span><div class="t"><b>${r.title}</b><small>${[r.item, r.itemNo, nice(r.day)].filter(Boolean).join(' · ')}</small></div>${pill(r.status)}</div>`) : html`<p class="muted">None yet.</p>`}
         <h3 style="margin:16px 0 8px">Certificates</h3>${d.certificates.length ? d.certificates.map(c => html`<div class="list-i"><span class="avatar">${ic('cert')}</span><div class="t"><b>${c.type} · ${c.program}</b><small class="code">${c.id} · ${nice(c.day)}</small></div>${pill(c.status)}</div>`) : html`<p class="muted">None yet.</p>`}`,
       contrib: () => d.contributions.length ? d.contributions.map(c => html`<div class="list-i"><div class="t"><b>${c.task}</b><small>${nice(c.day)} · ${num(c.hrs)} hrs${c.pts !== '' ? ' · ' + c.pts + ' pts' : ''}</small></div>${pill(c.status)}</div>`) : html`<div class="empty">No contributions shared yet.</div>`,
@@ -907,50 +1059,119 @@
   }
 
   /* ---------- mark attendance */
+  const SHORT = { 'Core Member': 'CM', 'Executive Member': 'EM', 'Campus Ambassador': 'CA', 'Voices Ambassador': 'VA', 'General Member': 'GM' };
+  const formerLabel = x => 'Former ' + (SHORT[x] || x);
   PAGES.attendance = async (m, aidArg) => {
     const acts = await activitiesLite(), L = S.boot.lists, locked = S.boot.me.scope === 'wing' && !S.boot.me.owner;
-    put(m, html`<div class="card" style="margin-bottom:16px"><div class="fgrid" style="grid-template-columns:2fr 1fr 1fr auto;align-items:end">
-      <div><label class="f">Activity</label><select class="input" id="at-a">${acts.map(a => html`<option value="${a.id}" ${a.id === aidArg ? raw('selected') : ''}>${a.id} · ${a.name} · ${nice(a.day)}</option>`)}</select></div>
-      <div><label class="f">Show</label><select class="input" id="at-s">${['Activity audience', 'All Active'].concat(L.stages, L.cohorts.filter(c => c !== 'N/A')).map(x => html`<option>${x}</option>`)}</select></div>
-      <div><label class="f">Wing</label><select class="input" id="at-w" ${locked ? raw('disabled') : ''}><option value="">All wings</option>${L.wings.map(w => html`<option ${locked && S.boot.me.wing === w ? raw('selected') : ''}>${w}</option>`)}</select></div>
-      <button class="btn pri" id="at-go">${ic('users')}Load people</button></div>
-      <p class="sub" style="margin:10px 0 0">"Activity audience" loads exactly the group set on the activity. A cohort (e.g. CA-6) loads only its members who are still Campus Ambassadors. Late counts as attended; Leave is not a missed chance.</p></div><div id="at-list"></div>`);
+    put(m, html`<div class="card at-pick"><div class="at-grid">
+      <div><label class="f" for="at-a">Activity</label><select class="input" id="at-a"><option value="">Choose an activity</option>${acts.map(a => html`<option value="${a.id}" ${a.id === aidArg ? raw('selected') : ''}>${a.name} · ${nice(a.day)} · ${a.id}</option>`)}</select></div>
+      <div><label class="f" for="at-s">People</label><select class="input" id="at-s"><option value="Activity audience">Who it was meant for</option><option value="All Active">All active members</option><option>Former Core Members</option>${L.stages.concat(L.cohorts.filter(c => c !== 'N/A')).map(x => html`<option>${x}</option>`)}</select></div>
+      <div><label class="f" for="at-w">Wing</label><select class="input" id="at-w" ${locked ? raw('disabled') : ''}><option value="">All wings</option>${L.wings.map(w => html`<option ${locked && S.boot.me.wing === w ? raw('selected') : ''}>${w}</option>`)}</select></div></div></div><div id="at-list"><div class="empty">${ic('check')}<b>Choose an activity</b>The people it was meant for open here, ready to mark.</div></div>`);
+    const dk = aid => 'aura_att_' + aid;
+
     const go = async () => {
-      const aid = $('#at-a').value; if (!aid) return toast('Pick an activity.', 'bad');
+      const aid = $('#at-a').value; if (!aid) return;
+      S.hold = true;
       put($('#at-list'), html`<div class="card"><div class="skel" style="height:300px"></div></div>`);
       let d; try { d = await api('attLoad', aid, $('#at-s').value, $('#at-w').value); } catch (e) { put($('#at-list'), errorBox(e)); return; }
-      const a = d.activity, ck = d.checkins, nCk = Object.keys(ck).length;
-      const st = {}; d.people.forEach(p => { st[p.id] = { on: false, role: 'Participant', ex: '' }; });
-      put($('#at-list'), html`<div class="card" style="padding:0">
-        <div class="row sb" style="padding:14px 16px;border-bottom:1px solid var(--line)"><div><h3>${a.name}</h3><div class="sub">${[nice(a.day), a.type, a.wing, a.audience, a.required, a.mode, a.base + ' base points', a.hrs + ' hrs'].filter(Boolean).join(' · ')}</div></div>
-          <div class="row"><input class="input" id="at-q" placeholder="Find a name" style="width:180px"><label class="check"><input type="checkbox" id="at-all"> Tick everyone</label>${nCk ? html`<button class="btn sm" id="at-ck">${ic('qr')}Tick ${nCk} checked-in</button>` : ''}</div></div>
-        ${d.already ? html`<div class="note warn" style="margin:12px 16px 0">${a.id} already has ${d.already} attendance rows. Saving adds these on top.</div>` : ''}
-        <div id="at-rows">${d.people.map(p => html`<div class="mark-row" data-id="${p.id}" data-n="${(p.name + ' ' + p.id).toLowerCase()}"><input type="checkbox" class="check" aria-label="Present" data-on>
-          <div class="nm"><b>${p.name}</b><small>${p.id} · ${p.stage}${p.wing ? ' · ' + p.wing : ''}${ck[p.id] ? ' · checked ' + Object.keys(ck[p.id]).join('+').toLowerCase() : ''}</small></div>
-          <select class="input" data-role>${d.roles.map(r => html`<option>${r}</option>`)}</select><select class="input" data-ex><option value="">On time / absent</option><option>Late</option><option>Leave</option></select></div>`)}</div>
+      const a = d.activity, ck = d.checkins || {}, nCk = Object.keys(ck).length, sv = d.saved || {}, st = {}, P = d.people;
+      let guests = d.guests || [], view = '', old = null;
+      const first = p => { const o = sv[p.id]; return { s: o ? o.status : 'Absent', role: (o && o.role) || 'Participant' }; };
+      P.forEach(p => { st[p.id] = first(p); });
+      const came = x => x.s === 'Present' || x.s === 'Late';
+      const note = p => [p.id, p.then ? p.then + ' on that day, now ' + p.stage : p.stage, p.wing].filter(Boolean).join(' · ') + (ck[p.id] ? ' · checked ' + Object.keys(ck[p.id]).join(' and ').toLowerCase() : '');
+      const tags = p => html`${p.former ? html`<span class="pill warn">${formerLabel(p.former)}</span>` : ''}${p.status && !(p.former && /^former/i.test(p.status)) ? pill(p.status) : ''}${p.extra ? html`<span class="pill" title="This activity was not meant for them. They get points when they came, and nothing is recorded when they did not.">Extra</span>` : ''}${p.twice ? html`<span class="pill bad">Recorded twice</span>` : ''}`;
+      const row = p => html`<div class="mark-row" data-id="${p.id}" data-n="${(p.name + ' ' + p.id).toLowerCase()}"><div class="nm"><b>${p.name} ${tags(p)}</b><small>${note(p)}</small>${p.twin ? html`<small class="at-twin">${p.twin}</small>` : ''}</div>
+          <div class="at-st" role="group" aria-label="${'Attendance of ' + p.name}">${[['Present', 'Present'], ['Late', 'Late'], ['Leave', 'Leave'], ['Absent', p.extra ? 'Not here' : 'Absent']].map(x => html`<button type="button" data-s="${x[0]}">${x[1]}</button>`)}</div>
+          <select class="input" data-role aria-label="${'Role of ' + p.name}">${d.roles.map(r => html`<option>${r}</option>`)}</select></div>`;
+      put($('#at-list'), html`<div class="card at-card">
+        <div class="at-head"><div><h3>${a.name}</h3><div class="sub">${[nice(a.day), a.type, a.wing, 'For: ' + a.audience, a.required, a.mode, a.base + ' points', a.hrs + ' hours'].filter(Boolean).join(' · ')}</div></div>
+          <div class="row"><button class="btn" id="at-add">${ic('plus')}Add a person</button><button class="btn" id="at-guest">${ic('user')}Add a guest</button></div></div>
+        <div id="at-note"></div>
+        <div class="at-bar"><input class="input" id="at-q" type="search" placeholder="Find a name" aria-label="Find a name"><button class="btn sm" id="at-all">Mark all present</button>${nCk ? html`<button class="btn sm" id="at-ck">${ic('qr')}Mark ${nCk} checked in</button>` : ''}<div class="row" id="at-chips" style="gap:8px"></div></div>
+        <div id="at-rows">${P.map(row)}</div><div id="at-none" class="empty hide">Nobody matches. Press “Add a person” to look in the whole member list.</div><div id="at-guests"></div>
         <div class="sticky-foot"><span id="at-sum" class="small"></span><span class="sp" style="flex:1"></span><button class="btn pri" id="at-save">${ic('check')}Save attendance</button></div></div>`);
-      const rowsEl = $('#at-rows');
-      const sum = () => { let p = 0, l = 0, v = 0; Object.values(st).forEach(x => { if (x.ex === 'Late') l++; else if (x.ex === 'Leave') v++; else if (x.on) p++; }); put($('#at-sum'), html`<b>${p}</b> present · <b>${l}</b> late · <b>${v}</b> on leave · <b>${d.people.length - p - l - v}</b> absent`); };
-      const paint = el => { const x = st[el.dataset.id]; el.classList.toggle('on', x.on && !x.ex); el.classList.toggle('late', x.ex === 'Late'); el.classList.toggle('leave', x.ex === 'Leave'); el.querySelector('[data-on]').checked = x.on; el.querySelector('[data-ex]').value = x.ex; };
-      rowsEl.addEventListener('change', e => { const r = e.target.closest('.mark-row'); if (!r) return; const x = st[r.dataset.id];
-        if (e.target.matches('[data-on]')) x.on = e.target.checked; if (e.target.matches('[data-role]')) x.role = e.target.value; if (e.target.matches('[data-ex]')) { x.ex = e.target.value; if (x.ex === 'Late') x.on = true; } paint(r); sum(); });
-      rowsEl.addEventListener('click', e => { const r = e.target.closest('.mark-row'); if (!r || e.target.closest('input,select')) return; const x = st[r.dataset.id]; x.on = !x.on; paint(r); sum(); });
-      $('#at-all').onchange = e => { $$('.mark-row', rowsEl).forEach(r => { if (r.style.display !== 'none') { st[r.dataset.id].on = e.target.checked; paint(r); } }); sum(); };
-      $('#at-q').oninput = e => { const q = e.target.value.toLowerCase(); $$('.mark-row', rowsEl).forEach(r => { r.style.display = r.dataset.n.indexOf(q) >= 0 ? '' : 'none'; }); };
-      if ($('#at-ck')) $('#at-ck').onclick = () => { let n = 0; $$('.mark-row', rowsEl).forEach(r => { const g = ck[r.dataset.id]; if (!g) return; const x = st[r.dataset.id];
-        if (a.mode !== 'Online' || (g.In && g.Out)) { x.on = true; x.ex = ''; } else if (g.Out) { x.on = true; x.ex = 'Late'; } else return; n++; paint(r); }); sum(); toast(n + ' ticked from check-ins' + (a.mode === 'Online' ? ' (in only = not ticked; out only = late)' : '') + '.'); };
-      sum();
-      $('#at-save').onclick = async e => {
-        const list = d.people.map(p => { const x = st[p.id]; return { id: p.id, role: x.role, status: x.ex === 'Leave' ? 'Leave' : x.ex === 'Late' ? 'Late' : x.on ? 'Present' : 'Absent' }; });
-        if (!list.some(x => x.status === 'Present' || x.status === 'Late') && !await confirmBox('Nobody is marked present', 'Saving now records everyone as Absent or Leave. Save anyway?', 'Save anyway', true)) return;
+      const rowsEl = $('#at-rows'), el = id => $$('.mark-row', rowsEl).find(r => r.dataset.id === id);
+      const GROUPS = [['', 'Everyone', () => true], ['came', 'Came', p => came(st[p.id])], ['not', 'Did not come', p => !came(st[p.id])], ['former', 'Former members', p => !!p.former], ['extra', 'Extra', p => !!p.extra], ['check', 'To check', p => !!(p.twin || p.twice)]];
+      function shown() {
+        const q = $('#at-q').value.trim().toLowerCase(), g = GROUPS.find(x => x[0] === view)[2]; let n = 0;
+        P.forEach(p => { const r = el(p.id), on = r.dataset.n.indexOf(q) >= 0 && g(p); r.classList.toggle('hide', !on); if (on) n++; });
+        $('#at-none').classList.toggle('hide', n > 0);
+      }
+      function sum() {
+        const c = { Present: 0, Late: 0, Leave: 0, Absent: 0 }; let out = 0;
+        P.forEach(p => { const x = st[p.id]; if (p.extra && x.s === 'Absent' && !sv[p.id]) out++; else c[x.s] = (c[x.s] || 0) + 1; });
+        put($('#at-sum'), html`<b>${c.Present}</b> present · <b>${c.Late}</b> late · <b>${c.Leave}</b> on leave · <b>${c.Absent}</b> absent${out ? html` · ${out} extra, not recorded` : ''}${guests.length ? html` · <b>${guests.length}</b> ${guests.length === 1 ? 'guest' : 'guests'}` : ''}`);
+        put($('#at-chips'), html`${GROUPS.map(g => [g, P.filter(g[2]).length]).filter(x => !x[0][0] || x[1] || x[0][0] === view).map(x => html`<button type="button" class="chip ${view === x[0][0] ? 'on' : ''}" data-g="${x[0][0]}">${x[0][1]} <b>${x[1]}</b></button>`)}`);
+      }
+      function paint(r) { const x = st[r.dataset.id]; r.className = 'mark-row ' + ({ Present: 'on', Late: 'late', Leave: 'leave' }[x.s] || '') + (r.classList.contains('hide') ? ' hide' : ''); $$('[data-s]', r).forEach(b => { const on = b.dataset.s === x.s; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); const s = r.querySelector('[data-role]'); s.value = x.role; s.disabled = !came(x); }
+      /** Marks stay on this device until they are saved, so a closed page or a lost connection costs nothing. */
+      function changed() { sum(); try { localStorage.setItem(dk(aid), JSON.stringify({ at: Date.now(), st: st, add: P.filter(p => p.added) })); } catch (e) {} }
+      function addPerson(p) {
+        if (!P.some(x => x.id === p.id)) { p.added = true; P.push(p); st[p.id] = first(p); const t = document.createElement('div'); put(t, row(p)); rowsEl.prepend(t.firstElementChild); }
+        st[p.id].s = came(st[p.id]) ? st[p.id].s : 'Present'; view = ''; $('#at-q').value = ''; paint(el(p.id)); changed(); shown(); el(p.id).scrollIntoView({ block: 'center' }); toast(p.name + ' is marked present.', 'good');
+      }
+      function drawGuests() {
+        put($('#at-guests'), guests.length ? html`<div class="at-gl"><b>Guests</b>${guests.map(g => html`<span class="chip">${g.name}${g.from ? ' · ' + g.from : ''}<button type="button" data-gdel="${g.id}" aria-label="${'Remove ' + g.name}">${ic('x')}</button></span>`)}<small class="sub">Guests are saved at once. They get no points.</small></div>` : ''); sum();
+      }
+      function notes() {
+        put($('#at-note'), html`${old ? html`<div class="note em-old"><span>You marked people here on ${new Date(old.at).toLocaleString('en-GB', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', hour12: true })} but did not save.</span><button class="btn sm pri" data-cont>Continue with it</button><button class="btn sm" data-drop>Throw it away</button></div>` : ''}
+          ${d.already ? html`<div class="note">This activity is already recorded. You see the saved marks; saving changes them.</div>` : ''}${d.later ? html`<div class="note">${d.later === 1 ? '1 member' : d.later + ' members'} joined after this day and ${d.later === 1 ? 'is' : 'are'} not on the list. If one of them came, press “Add a person”.</div>` : ''}`);
+      }
+      try { old = JSON.parse(localStorage.getItem(dk(aid)) || 'null'); if (old && Date.now() - old.at > 7 * 86400000) old = null; } catch (e) {}
+      $$('.mark-row', rowsEl).forEach(paint); notes(); drawGuests();
+      const box = $('.at-card');
+      box.addEventListener('click', async e => {
+        const q = x => e.target.closest(x); let x;
+        if ((x = q('[data-s]'))) { const r = x.closest('.mark-row'); st[r.dataset.id].s = x.dataset.s; paint(r); return changed(); }
+        if ((x = q('[data-g]'))) { view = x.dataset.g; sum(); return shown(); }
+        if (q('[data-drop]')) { old = null; try { localStorage.removeItem(dk(aid)); } catch (z) {} return notes(); }
+        if (q('[data-cont]')) {
+          (old.add || []).forEach(p => { if (!P.some(y => y.id === p.id)) { P.push(p); st[p.id] = first(p); const t = document.createElement('div'); put(t, row(p)); rowsEl.prepend(t.firstElementChild); } });
+          P.forEach(p => { const o = old.st[p.id]; if (o) st[p.id] = o; }); old = null; $$('.mark-row', rowsEl).forEach(paint); notes(); return changed();
+        }
+        if ((x = q('[data-gdel]'))) { const g = guests.find(y => y.id === x.dataset.gdel); if (!await confirmBox('Remove guest', 'Take ' + g.name + ' off the guest list?', 'Remove', true)) return; try { guests = (await run(null, 'attGuest', aid, { remove: g.id })).guests; drawGuests(); } catch (z) {} }
+      });
+      rowsEl.addEventListener('change', e => { if (!e.target.matches('[data-role]')) return; st[e.target.closest('.mark-row').dataset.id].role = e.target.value; changed(); });
+      $('#at-q').oninput = shown;
+      $('#at-all').onclick = async () => { const list = P.filter(p => !el(p.id).classList.contains('hide') && st[p.id].s === 'Absent'); if (!list.length) return toast('Everyone here is already marked.'); if (list.length > 12 && !await confirmBox('Mark all present', 'Mark ' + list.length + ' people as present? Then change the few who were late or not here.', 'Mark present')) return; list.forEach(p => { st[p.id].s = 'Present'; paint(el(p.id)); }); changed(); };
+      if ($('#at-ck')) $('#at-ck').onclick = () => { let n = 0; P.forEach(p => { const g = ck[p.id]; if (!g) return; if (a.mode !== 'Online' || (g.In && g.Out)) st[p.id].s = 'Present'; else if (g.Out) st[p.id].s = 'Late'; else return; n++; paint(el(p.id)); }); changed(); toast(n + ' marked from check-ins' + (a.mode === 'Online' ? '. Checked in only: not marked. Checked out only: late.' : '.'), 'good'); };
+      $('#at-add').onclick = () => {
+        const w = modal('Add a person', 'Anyone in the member list, also former members', html`<input class="input" id="af-q" type="search" placeholder="Name, member ID or phone number" autocomplete="off" aria-label="Name, member ID or phone number"><div id="af-l" style="margin-top:12px;min-height:120px"></div>`);
+        let n = 0, hits = []; const box2 = w.querySelector('#af-l'), inp = w.querySelector('#af-q'); inp.focus();
+        const look = debounce(async () => {
+          const q = inp.value.trim(), my = ++n; if (q.length < 2) { put(box2, ''); return; }
+          put(box2, html`<div class="skel" style="height:120px"></div>`);
+          try { const r = await api('attFind', aid, q); if (my !== n) return; hits = r; put(box2, r.length ? html`${r.map((p, i) => html`<div class="list-i"><div class="t"><b>${p.name} ${tags(p)}</b><small>${note(p)}</small></div><button class="btn sm pri" data-i="${i}">${P.some(y => y.id === p.id) ? 'Mark present' : 'Add'}</button></div>`)}` : html`<div class="empty">Nobody in the member list matches. If they are not a member, close this and press “Add a guest”.</div>`); } catch (e) { if (my === n) put(box2, errorBox(e)); }
+        }, 450);
+        inp.oninput = look; box2.onclick = e => { const b = e.target.closest('[data-i]'); if (b) { closeLayer(); addPerson(hits[+b.dataset.i]); } };
+      };
+      $('#at-guest').onclick = () => {
+        const w = modal('Add a guest', 'Someone who came but is not a member', html`<div class="fgrid">${field('Name', '', {})}${field('Phone', '', { ph: 'Optional, 01XXXXXXXXX' })}${field('From', '', { full: true, ph: 'Optional: institution or organisation' })}</div>`, html`<button class="btn" data-no>Cancel</button><button class="btn pri" data-ok>Add guest</button>`);
+        w.querySelector('input').focus(); w.querySelector('[data-no]').onclick = closeLayer;
+        w.querySelector('[data-ok]').onclick = async e => {
+          const v = readForm(w), o = { name: v.Name, phone: v.Phone, from: v.From };
+          try {
+            let r = await run(e.currentTarget, 'attGuest', aid, o);
+            if (r.needConfirm) { if (!await confirmBox('Same name', r.msg, 'Add')) return; o.force = true; r = await run(null, 'attGuest', aid, o); }
+            closeLayer(); if (r.member) { toast('This number belongs to a member.'); addPerson(r.member); } else { guests = r.guests; drawGuests(); }
+          } catch (x) {}
+        };
+      };
+      $('#at-save').onclick = async () => {
+        const list = P.filter(p => !(p.extra && st[p.id].s === 'Absent' && !sv[p.id])).map(p => ({ id: p.id, role: st[p.id].role, status: st[p.id].s, extra: p.extra ? true : undefined }));
+        if (!list.length) return toast('Mark at least one person first.', 'bad');
+        if (!P.some(p => came(st[p.id])) && !await confirmBox('Nobody is marked present', 'Saving now records everyone as absent or on leave. Save anyway?', 'Save anyway', true)) return;
+        const btn = $('#at-save'); if (btn.disabled) return; btn.disabled = true; btn.classList.add('busy');      // one click, one save
         try {
-          let r = await api('attSave', a.id, list, false);
-          if (r.needConfirm) { if (!await confirmBox('Already recorded', r.msg, 'Add on top')) return; r = await run(e.currentTarget, 'attSave', a.id, list, true); } else toast(r.msg, 'good');
-          go();
-        } catch (x) { toast(x.message, 'bad'); }
+          const r = await api('attSave', a.id, list, !!d.already, 'update');
+          if (r.needConfirm) { if (!await confirmBox('Already recorded', r.msg, 'Save changes')) return; toast((await api('attSave', a.id, list, true, 'update')).msg, 'good'); } else toast(r.msg, 'good');
+          try { localStorage.removeItem(dk(aid)); } catch (z) {}
+          if ($('#at-a') && $('#at-a').value === aid) go();
+        } catch (x) { toast(x.message + ' Your marks are kept on this device.', 'bad'); } finally { btn.disabled = false; btn.classList.remove('busy'); }
       };
     };
-    $('#at-go').onclick = go;
+    ['at-a', 'at-s', 'at-w'].forEach(id => { $('#' + id).onchange = go; });      // unsaved marks stay on this device and are offered again
     if (aidArg) go();
   };
 
@@ -1102,72 +1323,9 @@
   };
 
   /* ---------- email templates */
-  PAGES.templates = async (m) => {
-    put(m, html`<div class="card"><div class="skel" style="height:420px"></div></div>`);
-    let L; try { L = await api('tplList'); } catch (e) { put(m, errorBox(e)); return; }
-    const canEdit = can('emails', 'edit');
-    put(m, html`<div class="ed"><div class="card list"><div class="row sb" style="padding:4px 6px 8px"><b>Templates</b>${canEdit ? html`<button class="btn sm" id="te-new">${ic('plus')}New</button>` : ''}</div><div id="te-list"></div></div>
-      <div class="card"><div id="te-form"></div></div><div class="card pv"><div class="small"><b>Subject:</b> <span id="te-sub"></span></div><div id="te-miss" class="small" style="color:var(--warn);margin:4px 0"></div><iframe class="preview" id="te-frame" sandbox="" title="Email preview"></iframe></div></div>`);
-    let cur = null;
-    const list = sel => put($('#te-list'), html`${L.items.map(i => html`<button data-k="${i.key}" class="${sel === i.key ? 'on' : ''}">${i.system ? '' : '★ '}${i.key}<small>${i.subject}</small></button>`)}`);
-    const preview = debounce(async () => { const r = await api('tplPreview', draft()).catch(e => ({ subject: e.message, html: '', missing: [] })); put($('#te-sub'), r.subject); ($('#te-frame') || {}).srcdoc = r.html; put($('#te-miss'), r.missing.length ? 'Not in the sample data: {' + r.missing.join('}, {') + '}' : ''); }, 600);
-    const draft = () => ({ key: cur.isNew ? $('#te-key').value.trim() : cur.key, isNew: cur.isNew, subject: $('#te-s').value, hero: $('#te-h').value, tag: $('#te-g').value, colour: $('#te-c').value, mode: $('#te-m').value, body: $('#te-b').value });
-    const form = t => {
-      cur = t;
-      put($('#te-form'), html`${t.isNew ? html`<label class="f">Key for the new template</label><input class="input code" id="te-key" placeholder="eid_greeting" style="margin-bottom:10px">` : html`<div class="row sb" style="margin-bottom:10px"><h3 class="code">${t.key}</h3>${t.system ? pill('System') : pill('Custom')}</div>`}
-        <label class="f">Subject</label><input class="input" id="te-s" value="${t.subject}">
-        <div class="fgrid" style="margin-top:10px"><div><label class="f">Hero title ("-" = none)</label><input class="input" id="te-h" value="${t.hero}"></div><div><label class="f">Tag</label><input class="input" id="te-g" value="${t.tag}"></div>
-          <div><label class="f">Colour</label><select class="input" id="te-c">${L.colours.map(c => html`<option ${t.colour === c ? raw('selected') : ''}>${c}</option>`)}</select></div><div><label class="f">Mode</label><select class="input" id="te-m">${L.modes.map(c => html`<option ${t.mode === c ? raw('selected') : ''}>${c}</option>`)}</select></div></div>
-        <label class="f" style="margin-top:10px">Body</label><div class="toolbar">${[['## Heading', '\n## Heading\n'], ['Button', '\n[[button Open my page|{Link}]]\n'], ['Deadline box', '\n> **Deadline:** {Deadline}\n'], ['Info cards', '\n[[card Label|Value]]\n[[card Label|Value]]\n'], ['Bullet', '\n- '], ['Divider', '\n---\n'], ['If', '[[if X]]text[[/if]]']].map(b => html`<button data-ins="${b[1]}">${b[0]}</button>`)}
-          <select data-ph class="input" style="width:auto;min-height:28px;padding:2px 6px"><option value="">{Placeholder}</option>${L.placeholders.map(p => html`<option>${p}</option>`)}</select></div>
-        <textarea class="input code" id="te-b" style="min-height:300px">${t.body}</textarea>
-        <p class="sub">## heading · &gt; box · [[button Text|link]] · [[card Label|Value]] · [[image link]] · --- · - bullet · **bold** · {Placeholder} · [[if X]]…[[/if]]. The signature is added by itself.</p>
-        <div class="row">${canEdit ? html`<button class="btn pri" id="te-save">Save</button>` : ''}${can('emails', 'send') ? html`<button class="btn" id="te-test">${ic('send')}Send test to me</button>` : ''}
-          ${canEdit && t.system ? html`<button class="btn" id="te-reset">Reset to default</button>` : ''}${canEdit && !t.system && !t.isNew ? html`<button class="btn danger" id="te-del">${ic('trash')}Delete</button>` : ''}</div>`);
-      if (!canEdit) $$('#te-form input,#te-form select,#te-form textarea').forEach(x => { x.disabled = true; });
-      preview();
-    };
-    const load = async k => { list(k); try { form(await api('tplLoad', k)); } catch (e) { toast(e.message, 'bad'); } };
-    m.addEventListener('click', async e => {
-      const t = e.target;
-      const k = t.closest('#te-list [data-k]'); if (k) return load(k.dataset.k);
-      if (t.closest('#te-new')) { list(''); form({ isNew: true, key: '', subject: 'Subject | The Aura', hero: 'Your title', tag: 'The Aura', colour: 'Green', mode: 'Normal', body: 'Dear {Name},\n\nWarm greetings from The Aura.\n\n## Heading\n\nYour text here.\n\n[[button Open my page|{Link}]]' }); }
-      const ins = t.closest('[data-ins]'); if (ins) { const b = $('#te-b'), a = b.selectionStart; b.value = b.value.slice(0, a) + ins.dataset.ins + b.value.slice(b.selectionEnd); b.focus(); preview(); }
-      if (t.closest('#te-save')) { const go = async force => { const d = draft(); d.force = force; try { const r = await api('tplSave', d); if (r.needConfirm) { if (await confirmBox('Placeholders removed', r.msg, 'Save anyway', true)) go(true); return; } toast(r.msg, 'good'); L = await api('tplList'); load(d.key.toLowerCase()); } catch (x) { toast(x.message, 'bad'); } }; go(false); }
-      if (t.closest('#te-test')) run(t.closest('#te-test'), 'tplTest', draft()).catch(() => {});
-      if (t.closest('#te-reset') && await confirmBox('Reset template', 'Put ' + cur.key + ' back to the original wording and design?', 'Reset')) { await run(null, 'tplReset', cur.key).catch(() => {}); load(cur.key); }
-      if (t.closest('#te-del') && await confirmBox('Delete template', 'Delete ' + cur.key + '? This cannot be undone.', 'Delete', true)) { await run(null, 'tplDelete', cur.key).catch(() => {}); L = await api('tplList'); load(L.items[0].key); }
-    });
-    m.addEventListener('input', e => { if (e.target.closest('#te-form')) preview(); });
-    m.addEventListener('change', e => { if (e.target.matches('[data-ph]') && e.target.value) { const b = $('#te-b'), a = b.selectionStart; b.value = b.value.slice(0, a) + '{' + e.target.value + '}' + b.value.slice(b.selectionEnd); e.target.value = ''; preview(); } else if (e.target.closest('#te-form')) preview(); });
-    load(L.items[0] && L.items[0].key);
-  };
+// in mail-editor.js
 
-  /* ---------- send email */
-  PAGES['send-email'] = async (m) => {
-    put(m, html`<div class="card"><div class="skel" style="height:300px"></div></div>`);
-    let I; try { I = await api('mailInfo'); } catch (e) { put(m, errorBox(e)); return; }
-    put(m, html`<div class="ed" style="grid-template-columns:340px minmax(0,1fr)"><div class="card">
-      <label class="f">Template</label><select class="input" id="ms-k">${I.templates.map(t => html`<option value="${t.key}">${t.system ? '' : '★ '}${t.key}</option>`)}</select>
-      <label class="f" style="margin-top:10px">Send to</label><select class="input" id="ms-a">${I.audiences.map(a => html`<option>${a}</option>`)}</select>
-      <div id="ms-eb" class="hide"><label class="f" style="margin-top:10px">Email address</label><input class="input" id="ms-e"></div>
-      <label class="f" style="margin-top:10px">Campaign name</label><input class="input" id="ms-c" placeholder="e.g. Eid greeting 2026"><p class="sub">Nobody gets the same template twice in one campaign, so sending again is safe.</p>
-      <label class="f">Priority</label><select class="input" id="ms-p"><option>Bulk</option><option>Normal</option><option>Urgent</option></select><p class="sub">Bulk keeps room for urgent mail. Whatever misses today's limit goes first tomorrow.</p>
-      <div class="row"><button class="btn" id="ms-pv">Preview</button><button class="btn pri" id="ms-go" disabled>${ic('send')}Send</button></div>
-      <div id="ms-info" class="small" style="margin-top:12px"></div>
-      <div class="note" style="margin-top:12px">Emails go out from <b>${I.mailAccount}</b>${I.sendsNow ? ' right away' : ' with the next outbox run (every 15 minutes)'}. ${I.left !== null ? 'Sends left today: ' + I.left + '.' : ''} Waiting now: ${I.stats.waiting}.</div></div>
-      <div class="card"><div class="small" id="ms-top">Press Preview to see one real email.</div><iframe class="preview" id="ms-f" sandbox="" title="Email preview" style="margin-top:8px"></iframe></div></div>`);
-    const o = () => ({ key: $('#ms-k').value, audience: $('#ms-a').value, email: $('#ms-e').value, campaign: $('#ms-c').value, priority: $('#ms-p').value });
-    m.addEventListener('change', e => { if (e.target.id === 'ms-a') $('#ms-eb').classList.toggle('hide', e.target.value !== 'One email address'); $('#ms-go').disabled = true; });
-    $('#ms-pv').onclick = async e => {
-      let r; try { r = await run(e.currentTarget, 'mailPreview', o()); } catch (x) { return; }
-      const c = r.counts;
-      put($('#ms-info'), html`<div class="note good"><b>${c.ok}</b> will get it · ${r.total} in this group<br>No valid email: ${c.noMail} · already got it in this campaign: ${c.already}${c.blocked ? html`<br>Missing details: ${c.blocked} (${Object.keys(r.why).map(k => '{' + k + '}: ' + r.why[k]).join(', ')})` : ''}<br>Campaign: ${r.campaign}</div>`);
-      if (r.sample) { put($('#ms-top'), html`<b>To:</b> ${r.sample.to} &nbsp; <b>Subject:</b> ${r.sample.subject}`); ($('#ms-f') || {}).srcdoc = r.sample.html; }
-      $('#ms-go').disabled = !c.ok;
-    };
-    $('#ms-go').onclick = async e => { if (!await confirmBox('Send email', 'Put these emails in the Outbox now?', 'Send')) return; try { await run(e.currentTarget, 'mailSend', o()); $('#ms-go').disabled = true; } catch (x) {} };
-  };
+  // Send email, Approvals and the Control center: in control.js
 
   /* ---------- settings */
   PAGES.settings = async (m) => {
@@ -1322,15 +1480,19 @@
       <div class="main"><header class="top" id="top"><button class="icon-btn burger" id="burger" aria-label="Menu">${ic('menu')}</button><div class="title" id="ptitle"></div><span class="sp"></span>
         ${true ? html`<div class="search">${ic('search')}<input id="gsearch" placeholder="${vis.indexOf('members') >= 0 ? 'Search members or pages' : 'Search pages'}" autocomplete="off" aria-label="Search"><kbd>Ctrl K</kbd><div class="results hide" id="gres"></div></div>` : ''}
         ${b.org.sheetUrl ? html`<a class="icon-btn" href="${b.org.sheetUrl}" target="_blank" rel="noopener" title="Open the Google Sheet" aria-label="Open the Google Sheet">${ic('sheet')}</a>` : ''}
+        <button class="live" id="live" title="Get the newest data now"><i></i><span>Up to date</span></button>
         <button class="icon-btn" id="pprint" title="Print this page or save it as a PDF" aria-label="Print or save as PDF">${ic('print')}</button>
         <button class="icon-btn" id="theme" title="Dark / light" aria-label="Switch dark or light mode">${ic(document.documentElement.dataset.aura === 'dark' ? 'sun' : 'moon')}</button>
         <div class="me" id="mebtn" tabindex="0" role="button" aria-label="Account">${me.picture ? html`<img src="${me.picture}" alt="" referrerpolicy="no-referrer">` : html`<span class="avatar">${initials(me.name || me.email)}</span>`}<div><b>${me.name || me.email.split('@')[0]}</b><small>${me.role}${me.scope === 'wing' && me.wing ? ' · ' + me.wing : ''}</small></div></div>
-        <div class="menu hide" id="menu"><div class="small muted" style="padding:6px 10px">${me.email}</div>${me.memberId && can('members', 'view') ? html`<a href="#/member/${encodeURIComponent(me.memberId)}">${ic('user')}My member profile</a>` : ''}<button id="signout">${ic('logout')}Sign out</button></div></header>
+        <div class="menu hide" id="menu"><div class="small muted" style="padding:6px 10px">${me.email}</div>${me.memberId && can('members', 'view') ? html`<a href="#/member/${encodeURIComponent(me.memberId)}">${ic('user')}My member profile</a>` : ''}${b.org.sheetUrl ? html`<a class="only-s" href="${b.org.sheetUrl}" target="_blank" rel="noopener">${ic('sheet')}Open the Google Sheet</a>` : ''}<button class="only-s" data-press="pprint">${ic('print')}Print this page</button><button class="only-s" data-press="theme">${ic('moon')}Dark or light</button><button id="signout">${ic('logout')}Sign out</button></div></header>
         <main class="content" id="content" tabindex="-1"></main></div></div>`);
     $('#theme').onclick = () => { const d = document.documentElement.dataset.aura === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.aura = d; try { localStorage.setItem('aura_theme', d); } catch (e) {} put($('#theme'), ic(d === 'dark' ? 'sun' : 'moon')); };
     $('#pprint').onclick = () => { const c = $('#content').cloneNode(true); $$('button,input,select,textarea,.tbar,.pager,.filters,[data-noprint]', c).forEach(x => x.remove());
       printDoc(document.title.split(' · ')[0], raw(c.innerHTML), { sub: ($('#ptitle p') || {}).textContent || '' }); };
+    $('#live').onclick = () => { used.forEach(k => kept.delete(k)); S.members = S.acts = S.finB = S.coB = null; route(true); };
+    $('#side').addEventListener('pointerover', e => { const l = e.target.closest('.nav a'); if (l && S.hover !== l.dataset.r) { S.hover = l.dataset.r; setTimeout(() => { if (S.hover === l.dataset.r) aheadOf(l.dataset.r); }, 120); } });
     $('#mebtn').onclick = () => $('#menu').classList.toggle('hide');
+    $('#menu').addEventListener('click', e => { const p = e.target.closest('[data-press]'); if (p) { $('#' + p.dataset.press).click(); $('#menu').classList.add('hide'); } });
     $('#signout').onclick = async () => { try { await api('logout'); } catch (e) {} signOut(); };
     $('#burger').onclick = () => $('#side').classList.toggle('open');
     document.addEventListener('click', e => { if (!e.target.closest('#mebtn,#menu')) $('#menu') && $('#menu').classList.add('hide'); if (!e.target.closest('.search')) $('#gres') && $('#gres').classList.add('hide'); if (e.target.closest('.nav a')) $('#side').classList.remove('open'); });
@@ -1354,20 +1516,22 @@
       $('#gres').addEventListener('click', () => { gs.value = ''; $('#gres').classList.add('hide'); });
     }
   }
-  function route() {
+  /** again = the same page with newer data: the scroll position stays. */
+  function route(again) {
     if (!S.boot) return;
+    again = again === true; used = new Set(); touched = false; S.hold = false; $$('.em-menu').forEach(x => x.remove()); if ($('#newer')) $('#newer').remove();
     const h = decodeURIComponent(location.hash.replace(/^#\/?/, '')) || 'dashboard', parts = h.split('/'), name = parts[0], arg = parts.slice(1).join('/');
     const info = NAVMAP[name];
     const allowed = name === 'member' ? can('members', 'view') : navOk(info);
     const first = Object.keys(NAVMAP).find(k => !NAVMAP[k].hidden && navOk(NAVMAP[k]));
     if (!allowed) { if (first && name !== first) { location.hash = '#/' + first; return; } }
-    S.route = name; closeLayer();
+    S.route = name; if (!again) closeLayer();
     const parent = (info && info.parent) || (name === 'member' ? 'members' : name);
     $$('.nav a').forEach(a => a.classList.toggle('on', a.dataset.r === name || a.dataset.r === parent));
     const c = $('#content'); c.onclick = null; const fresh = c.cloneNode(false); c.replaceWith(fresh);
     if (!allowed) { put(fresh, html`<div class="card"><div class="empty">${ic('shield')}<b>No pages for your role yet</b>Ask an Aura admin to give your role some permissions.</div></div>`); setTitle('Welcome', '', 'shield'); return; }
     if (info) setTitle(info.label, info.sub || (TBL[name] && TBL[name].sub) || '', info.icon);
-    window.scrollTo(0, 0);
+    const y = window.scrollY; if (!again) window.scrollTo(0, 0); else { fresh.style.minHeight = c.offsetHeight + 'px'; setTimeout(() => { window.scrollTo(0, y); fresh.style.minHeight = ''; }, 60); }
     (PAGES[name] || PAGES.dashboard)(fresh, arg);
   }
   window.addEventListener('hashchange', route);
@@ -1375,7 +1539,7 @@
 
   /* ================================================================ sign-in */
   function signOut(msg) {
-    S.token = ''; S.boot = null; S.members = null; S.acts = null;
+    S.token = ''; S.boot = null; S.members = null; S.acts = null; S.finB = null; S.coB = null; S.ver = ''; forget();
     try { sessionStorage.removeItem('aura_t'); } catch (e) {}
     loginView(msg);
   }
@@ -1401,21 +1565,34 @@
   }
   async function onCredential(resp) {
     put($('#lmsg'), html`<div class="note">Checking your access…</div>`);
-    try { const r = await api('login', resp.credential); start(r.token); }
+    // the start data and the first page come back with the sign-in itself
+    try { const first = firstReads(), r = await api('login', resp.credential, [['boot', []]].concat(first)); start(r.token, r.more, first); }
     catch (e) { put($('#lmsg'), html`<div class="note bad">${e.message}</div>`); }
   }
-  async function start(token) {
+  async function start(token, more, first) {
     S.token = token;
     try { sessionStorage.setItem('aura_t', token); } catch (e) {}
     put($('#root'), html`<div style="display:grid;place-items:center;min-height:100vh"><div class="muted">${ic('refresh')} Opening the Aura portal…</div></div>`);
-    try { S.boot = await api('boot'); } catch (e) { if (e.code !== 'AUTH') loginView(e.message); return; }
-    shell(); route();
+    const saved = DEMO ? null : loadKept(token);
+    if (more && more[0] && more[0].ok) { S.boot = more[0].data; first.forEach((x, i) => { const r = more[i + 1]; if (r && r.ok) keep(keyOf(x[0], x[1]), r.data); }); }
+    else if (saved) {
+      S.boot = saved; shell(); route();
+      api('boot').then(b => { if (JSON.stringify(b) !== JSON.stringify(S.boot)) { S.boot = b; if (!touched && !$('.drawer,.modal')) { shell(); route(true); } } }).catch(() => {});
+      warm(); return;
+    } else {
+      try { const b = api('boot'); firstReads().forEach(x => fetchRead(x[0], x[1]).catch(() => {})); S.boot = await b; } catch (e) { if (e.code !== 'AUTH') loginView(e.message); return; }
+    }
+    shell(); route(); warm();
   }
+  /** What the page in the address bar is going to ask for. */
+  function firstReads() { const n = decodeURIComponent(location.hash.replace(/^#\/?/, '')).split('/')[0] || 'dashboard'; return DEMO || !NEXT[n] ? [] : NEXT[n]().map(x => [x[0], x.slice(1)]); }
+  /** When the first page is up, the pages people open most are fetched in the background. */
+  function warm() { if (!DEMO) setTimeout(() => { if (S.boot) ['members', 'attendance', 'alerts'].filter(n => navOk(NAVMAP[n] || {})).forEach(aheadOf); }, 2500); }
 
   /* ================================================================ shared with finance.js, tasks.js, cohort.js */
   window.AuraApp = { S, html, raw, esc, put, $, $$, num, nice, today, can, copy, csv, tsv, takaWords, tk, printDoc, printTable, ptable, popMenu, waLink, ic, toast,
     drawer, modal, closeLayer, confirmBox, askText, tone, pill, lineChart, barChart, donut, hbars, Table, field, readForm, errorBox, PAGES, addNav, addRoute,
-    setTitle, route: () => route(), api, run, debounce, initials, monLab, MO, Safe, systems: [] };
+    setTitle, mayOpen: n => navOk(NAVMAP[n]), navGroupAfter: g => { const i = NAV.findIndex(x => x[0] === g); return NAV[i + 1] ? NAV[i + 1][0] : ''; }, route: () => route(), api, run, debounce, initials, monLab, MO, Safe, systems: [] };
 
   /* ================================================================ init */
   // Aura's look is white + green. Dark mode only when the person picks it with the moon button.

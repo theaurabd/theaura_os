@@ -65,6 +65,7 @@
   A.Grid = Grid;
 
   /* ------------------------------------------------------------------ boot and shared pieces */
+  const teamLabel = (b, code) => { const t = b.teams.find(x => x.team === String(code || '').toUpperCase() && x.name); return t ? t.name + ' (' + t.team + ')' : code; };
   const CB = () => S.coB || (S.coB = api('coBoot').catch(e => { S.coB = null; throw e; }));
   async function scan(btn, after) { try { await run(btn, 'coScan'); S.coB = null; after && after(); } catch (e) {} }
   const phaseSel = (b, ph) => b.phases.length > 1 ? html`<select class="input" id="co-ph" style="width:auto">${b.phases.map(p => html`<option value="${p}" ${p === ph ? raw('selected') : ''}>Phase ${p}</option>`)}</select>` : html`<span class="phase-l">Phase ${ph}</span>`;
@@ -96,7 +97,7 @@
     put(m, html`<div class="card"><div class="skel" style="height:300px"></div></div>`);
     let b; try { b = await CB(); } catch (e) { put(m, notReady(e)); return; }
     m.onclick = e => { const s = e.target.closest('[data-scan]'); if (s) scan(s, () => PAGES.cohort(m)); const tc = e.target.closest('[data-team]'); if (tc) { S.coTeam = tc.dataset.team; location.hash = '#/cohort-team'; } };
-    if (!b.phases.length) { put(m, notReady(new Error('No cohort sheets were found yet. They are found by name, for example "P1 Phase Tracker" and "SKB_P1_Verification Sheet".'))); return; }
+    if (!b.phases.length) { put(m, notReady(new Error('No cohort sheets were found yet. They are found by name, for example "P1 Phase Tracker" and "Team Agami_P1_Cash Flow".'))); return; }
     const ph = S.coPh && b.phases.indexOf(S.coPh) >= 0 ? S.coPh : b.phases[b.phases.length - 1];
     A.setTitle(b.name, 'Phase tracker, milestones and leaderboard' + (b.limited ? ' · your teams: ' + b.myTeams.join(', ') : ''), 'star');
     put(m, html`<div class="stack"><div class="row sb"><div class="row">${phaseSel(b, ph)}<span class="small muted">${b.count} sheets found${b.scannedAt ? ' · last search ' + b.scannedAt : ''}</span></div>
@@ -106,7 +107,7 @@
     api('coView', ph, '', 'tracker').then(d => {
       const ci = n => d.cols.indexOf(n), g = (r, n) => ci(n) >= 0 ? r.v[ci(n)] : '';
       put($('#co-cards'), html`${d.kpis.length ? html`<div class="minikpis">${d.kpis.map(k => html`<div><small>${k.label}</small><b>${k.value}</b></div>`)}</div>` : ''}
-        <div class="pgrid">${d.rows.map(r => { const prog = parseInt(g(r, 'Task progress'), 10) || 0; return html`<button class="pcard" data-team="${g(r, 'Team')}"><div class="row sb"><b>${g(r, 'Team')}</b>${g(r, 'Status') ? html`<span class="pill ${toneOf(g(r, 'Status'))}">${g(r, 'Status')}</span>` : ''}</div>
+        <div class="pgrid">${d.rows.map(r => { const prog = parseInt(g(r, 'Task progress'), 10) || 0; return html`<button class="pcard" data-team="${g(r, 'Team')}"><div class="row sb"><b>${teamLabel(b, g(r, 'Team'))}</b>${g(r, 'Status') ? html`<span class="pill ${toneOf(g(r, 'Status'))}">${g(r, 'Status')}</span>` : ''}</div>
           <div class="small muted">${g(r, 'Facilitator')}${g(r, 'Execution date') ? ' · event ' + g(r, 'Execution date') : ''}${g(r, 'Venue') ? ' · ' + g(r, 'Venue') : ''}</div>
           <div class="meter"><i style="width:${Math.min(100, prog)}%"></i></div><div class="small">${prog}% tasks · milestones ${g(r, 'Milestones') || '—'}${Number(g(r, 'Overdue')) ? html` · <span class="bad-t">${g(r, 'Overdue')} overdue</span>` : ''}</div>
           <div class="small muted">Balance ৳${g(r, 'Balance (৳)') || 0}${Number(g(r, 'Receipt missing')) ? html` · <span class="warn-t">${g(r, 'Receipt missing')} receipts missing</span>` : ''}${Number(g(r, 'Review pending')) ? ' · ' + g(r, 'Review pending') + ' to review' : ''}</div>
@@ -123,12 +124,12 @@
     if (!b.teams.length) { put(m, notReady(new Error(b.limited ? 'No team sheets were found for your teams.' : 'No team sheets were found yet.'))); return; }
     const ph = S.coPh && b.phases.indexOf(S.coPh) >= 0 ? S.coPh : b.phases[b.phases.length - 1];
     const teams = b.teams.filter(t => t.phase === ph).map(t => t.team).sort(), team = S.coTeam && teams.indexOf(S.coTeam) >= 0 ? S.coTeam : teams[0], T = b.teams.find(t => t.phase === ph && t.team === team) || { links: {} };
-    put(m, html`<div class="stack"><div class="row sb"><div class="row">${phaseSel(b, ph)}<div class="seg">${teams.map(t => html`<button data-tm="${t}" class="${t === team ? 'on' : ''}">${t}</button>`)}</div></div>
+    put(m, html`<div class="stack"><div class="row sb"><div class="row">${phaseSel(b, ph)}<div class="seg">${teams.map(t => html`<button data-tm="${t}" class="${t === team ? 'on' : ''}">${teamLabel(b, t)}</button>`)}</div></div>
         <div class="row small">${[['verify', 'Verification'], ['cash', 'Cash flow'], ['tasks', 'Tasks'], ['activity', 'Activity']].filter(x => T.links[x[0]]).map(x => html`<a class="btn sm" href="${T.links[x[0]]}" target="_blank" rel="noopener">${ic('sheet')}${x[1]}</a>`)}</div></div>
       ${b.can.verify ? html`<div class="note">${ic('check')} Grey cells fill in from the team's own sheets. Pick values in the white cells: they save straight into the facilitator's sheet.</div>` : ''}<div id="co-tabs"></div></div>`);
     const ps = $('#co-ph'); if (ps) ps.onchange = () => { S.coPh = ps.value; PAGES['cohort-team'](m); };
     $$('[data-tm]', m).forEach(x => { x.onclick = () => { S.coTeam = x.dataset.tm; PAGES['cohort-team'](m); }; });
-    A.setTitle('Team ' + team, 'Phase ' + ph + ' · activities, cash flow and tasks, with facilitator checks', 'team');
+    A.setTitle('Team ' + teamLabel(b, team), 'Phase ' + ph + ' · activities, cash flow and tasks, with facilitator checks', 'team');
     tabsView(m, b, ph, team, [{ key: 'verification', label: 'Verify activities' }, { key: 'cash', label: 'Cash flow' }, { key: 'fchecklist', label: 'Checklist' }, { key: 'teamtasks', label: 'Team tasks' },
       { key: 'fsummary', label: 'Points' }, { key: 'budget', label: 'Budget plan' }, { key: 'report', label: 'Financial report' }, { key: 'activity', label: 'Activity sheet' }], 'coTeamTab');
   };
@@ -170,11 +171,12 @@
       <div class="full"><label class="f">Who can see it</label>${chips('sh-vr', x.viewRoles)}</div><div class="full"><label class="f">Who can change it</label>${chips('sh-er', x.editRoles)}</div></div>`,
       html`${x.id ? html`<button class="btn danger" data-rm>Remove</button>` : ''}<button class="btn" data-c>Cancel</button><button class="btn pri" data-ok>Save</button>`, true);
     el.addEventListener('click', e => { const c = e.target.closest('.tokens .chip'); if (c) c.classList.toggle('on'); });
-    const look = async () => { try { const r = await api('shTabs', $('#sh-l').value); if (!$('#sh-n').value) $('#sh-n').value = r.name;
-      put($('#sh-t'), html`${r.tabs.map(t => html`<option ${t === x.tab ? raw('selected') : ''}>${t}</option>`)}`);
-      put($('#sh-e'), html`${r.headers.filter(Boolean).map(c => html`<button type="button" class="chip ${x.editable.indexOf(c) >= 0 ? 'on' : ''}" data-v="${c}">${c}</button>`)}`);
-      put($('#sh-tc'), html`<option value="">Everyone sees every row</option>${r.headers.filter(Boolean).map(c => html`<option ${c === x.teamCol ? raw('selected') : ''}>${c}</option>`)}`); toast('Found ' + r.tabs.length + ' tabs. Columns are from the first tab.', 'good'); } catch (e) { toast(e.message, 'bad'); } };
-    el.querySelector('[data-look]').onclick = look;
+    const look = async tab => { try { const r = await api('shTabs', $('#sh-l').value, tab || x.tab || ''), sel = $$('#sh-e .chip.on', el).map(c => c.dataset.v).concat(x.editable), tc = $('#sh-tc').value; if (!$('#sh-n').value) $('#sh-n').value = r.name;
+      put($('#sh-t'), html`${r.tabs.map(t => html`<option ${t === r.tab ? raw('selected') : ''}>${t}</option>`)}`);
+      put($('#sh-e'), html`${r.headers.filter(Boolean).map(c => html`<button type="button" class="chip ${sel.indexOf(c) >= 0 ? 'on' : ''}" data-v="${c}">${c}</button>`)}`);
+      put($('#sh-tc'), html`<option value="">Everyone sees every row</option>${r.headers.filter(Boolean).map(c => html`<option ${c === (tc || x.teamCol) ? raw('selected') : ''}>${c}</option>`)}`); toast('Columns are from the "' + r.tab + '" tab.', 'good'); } catch (e) { toast(e.message, 'bad'); } };
+    el.querySelector('[data-look]').onclick = () => look();
+    $('#sh-t').onchange = e => look(e.target.value);
     el.querySelector('[data-c]').onclick = closeLayer;
     const rm = el.querySelector('[data-rm]'); if (rm) rm.onclick = async () => { if (!await confirmBox('Remove', 'Remove ' + x.name + ' from the portal? The sheet itself is not touched.', 'Remove', true)) return; try { await run(null, 'shRemove', x.id); after(); } catch (e) {} };
     const on = id => $$('#' + id + ' .chip.on', el).map(c => c.dataset.v);
