@@ -1583,8 +1583,8 @@
     const saved = DEMO ? null : loadKept(token);
     if (more && more[0] && more[0].ok) { S.boot = more[0].data; first.forEach((x, i) => { const r = more[i + 1]; if (r && r.ok) { keep(keyOf(x[0], x[1]), r.data); if (r.data && r.data.stale) kept.get(keyOf(x[0], x[1])).at = 0; } }); }
     else if (saved) {
-      S.boot = saved; shell(); route();
-      api('boot').then(b => { if (JSON.stringify(b) !== JSON.stringify(S.boot)) { S.boot = b; if (!touched && !$('.drawer,.modal')) { shell(); route(true); } } }).catch(() => {});
+      const want = location.hash; S.boot = saved; shell(); route(); const got = location.hash;          // a page that is new for this person is opened once the fresh rights are here
+      api('boot').then(b => { if (JSON.stringify(b) !== JSON.stringify(S.boot)) { S.boot = b; if (!touched && !$('.drawer,.modal')) { shell(); if (want && want !== got && location.hash === got) location.hash = want; else route(true); } } }).catch(() => {});
       warm(); return;
     } else {
       try { const b = api('boot'); firstReads().forEach(x => fetchRead(x[0], x[1]).catch(() => {})); S.boot = await b; } catch (e) { if (e.code !== 'AUTH') loginView(e.message); return; }
