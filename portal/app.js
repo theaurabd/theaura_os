@@ -1574,7 +1574,7 @@
     try { sessionStorage.setItem('aura_t', token); } catch (e) {}
     put($('#root'), html`<div style="display:grid;place-items:center;min-height:100vh"><div class="muted">${ic('refresh')} Opening the Aura portal…</div></div>`);
     const saved = DEMO ? null : loadKept(token);
-    if (more && more[0] && more[0].ok) { S.boot = more[0].data; first.forEach((x, i) => { const r = more[i + 1]; if (r && r.ok) keep(keyOf(x[0], x[1]), r.data); }); }
+    if (more && more[0] && more[0].ok) { S.boot = more[0].data; first.forEach((x, i) => { const r = more[i + 1]; if (r && r.ok) { keep(keyOf(x[0], x[1]), r.data); if (r.data && r.data.stale) kept.get(keyOf(x[0], x[1])).at = 0; } }); }
     else if (saved) {
       S.boot = saved; shell(); route();
       api('boot').then(b => { if (JSON.stringify(b) !== JSON.stringify(S.boot)) { S.boot = b; if (!touched && !$('.drawer,.modal')) { shell(); route(true); } } }).catch(() => {});
