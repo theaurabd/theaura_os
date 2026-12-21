@@ -35,9 +35,9 @@
         <div id="fe-list"></div>
         ${E.missing && E.missing.length ? html`<details class="fn-opt"><summary>${E.missing.length} Executive ${E.missing.length === 1 ? 'Member is' : 'Members are'} not in the tracker</summary><p class="small">${E.missing.map(x => x.name + ' (' + x.id + ')').join(', ')}</p><p class="small muted">Add them on the Members tab of the tracker. Then they show here.</p></details>` : ''}
         ${E.recent.length ? html`<details class="fn-opt"><summary>Last payments</summary><div class="list">${E.recent.map(p => html`<div class="list-i"><div class="t"><b>${p.name}</b><small>${nice(p.day)}, ${p.months || p.applies}, ${p.method}</small></div><b class="amt in">${tk(p.amount)}</b></div>`)}</div></details>` : ''}`);
-      const paint = () => { const l = list(); put($('#fe-list'), l.length ? html`<div class="list">${l.map(p => html`<div class="list-i fe-p"><div class="t"><b>${p.name}</b><small>${p.total ? html`<span class="warn-t">Owes ${tk(p.total)}</span>${p.prev ? ' (' + tk(p.prev) + ' from last term)' : ''}` : 'All paid'}, ${tk(p.fee)} a month</small></div>
+      const paint = () => { const l = list(); put($('#fe-list'), l.length ? html`<div class="list">${l.map(p => html`<div class="list-i fe-p"><div class="t"><b>${p.name}</b><small>${p.total ? html`<span class="warn-t">Owes ${tk(p.total)}</span>${p.prev ? ' (' + tk(p.prev) + ' from last term)' : ''}` : 'All paid'}, ${p.ch && p.ch.from > E.now ? tk(feeIn(p, E.now)) + ' a month, ' + tk(p.fee) + ' from ' + mon(p.ch.from) : tk(p.fee) + ' a month'}</small></div>
           <div class="fe-m" role="img" aria-label="${p.m.replace(/[^p]/g, '').length} months paid, ${p.m.replace(/[^d]/g, '').length} due">${p.m.split('').map((c, i) => html`<i class="${c === '-' ? 'x' : c}" title="${mon(E.months[i]) + (c === 'p' ? ': paid' : c === 'd' ? ': due' : c === '-' ? ': before joining' : ': not yet')}">${A.MO[+E.months[i].slice(5, 7) - 1][0]}</i>`)}</div>
-          <div class="fe-b">${p.total ? html`<button class="btn sm" data-remind="${p.id}">Copy reminder</button>` : ''}${d.can.pay ? html`<button class="btn sm ${p.total ? 'pri' : ''}" data-pay="${p.id}">Add payment</button>` : ''}</div></div>`)}</div>` : html`<div class="empty"><b>${st.q ? 'No one with that name' : 'Everyone has paid'}</b></div>`); };
+          <div class="fe-b">${p.total ? html`<button class="btn sm" data-remind="${p.id}">Copy reminder</button>` : ''}${d.can.pay ? html`<button class="btn sm ${p.total ? 'pri' : ''}" data-pay="${p.id}">Add payment</button>` : ''}${!st.due && d.can.amounts && E.write ? html`<button class="btn sm" data-one="${p.id}">Change fee</button>` : ''}</div></div>`)}</div>` : html`<div class="empty"><b>${st.q ? 'No one with that name' : 'Everyone has paid'}</b></div>`); };
       paint();
       $('#fe-q').oninput = A.debounce(() => { st.q = v('fe-q'); paint(); }, 120);
     };
@@ -55,6 +55,7 @@
       if (x('[data-all]')) { st.all = true; return again(); }
       if ((b = x('[data-pay]'))) return payForm(d.em, b.dataset.pay, again);
       if (x('[data-amounts]')) return amounts(d, again);
+      if ((b = x('[data-one]'))) return emFee(d.em, d.em.people.filter(y => y.id === b.dataset.one), again);
       if ((b = x('[data-v]'))) return A.finVoucher(b.dataset.v, again);
       if ((b = x('[data-remind]'))) { const p = d.em.people.find(y => y.id === b.dataset.remind); return copy(reminder(p, d.em), 'Reminder'); }
       if ((b = x('[data-fix]'))) { const a = await askText('Change the amount', 'What did ' + (b.dataset.n || 'this person') + ' pay? Now it says ' + tk(b.dataset.a) + '.', 'e.g. 200'); if (!a) return; try { await run(null, 'feeAmount', b.dataset.fix, a); again(); } catch (y) {} return; }
@@ -90,7 +91,7 @@
       const dueN = p.m.replace(/[^d]/g, '').length, next = p.next || E.now, opts = Array.from(new Set([1, 2, 3, dueN].filter(x => x > 0))).sort((a, b) => a - b);
       put(box, html`<label class="f">What for</label><div class="seg">${opts.map(x => html`<button type="button" data-n="${x}" class="${!old && n === x ? 'on' : ''}">${x === 1 ? mon(next) : x + ' months'}</button>`)}${p.prev ? html`<button type="button" data-old class="${old ? 'on' : ''}">Last term's dues</button>` : ''}</div>
         <div class="small muted" style="margin-top:6px">${old ? tk(p.prev) + ' is left from last term.' : n > 1 ? mon(next) + ' to ' + mon(add(next, n - 1)) : 'Next unpaid month: ' + mon(next)}</div>`);
-      $('#p-amt').value = old ? p.prev : p.fee * n;
+      $('#p-amt').value = old ? p.prev : sum(p, next, n);
     };
     const start = () => { const p = me(); n = p ? Math.max(1, p.m.replace(/[^d]/g, '').length) : 1; old = !!p && !p.m.replace(/[^d]/g, '').length && p.prev > 0; draw(); };
     const how = () => { const c = v('p-how') === 'Cash'; $('#p-wtrx').style.display = c ? 'none' : ''; $('#p-wtog').style.display = c ? 'none' : ''; };
@@ -104,12 +105,35 @@
     };
   }
 
+  /** The fee of one month: before a change the old one counts. */
+  const feeIn = (p, ym) => { if (!p.ch || ym >= p.ch.from) return p.fee; const gap = (+p.ch.from.slice(0, 4) - +ym.slice(0, 4)) * 12 + +p.ch.from.slice(5, 7) - +ym.slice(5, 7); return p.ch.fees[Math.max(0, p.ch.n - gap)]; };
+  const sum = (p, from, n) => { let a = 0; for (let k = 0; k < n; k++) a += feeIn(p, add(from, k)); return a; };
+
   function amounts(d, after) {
-    const L = { 'GM fee': 'General Member', 'CM fee': 'Core Member', 'CA fee': 'Campus Ambassador, new', 'CA fee (GM to CA)': 'Campus Ambassador, was a GM' };
-    const el = modal('Fee amounts', 'Used for new payments and in the emails. Older entries stay as they are.', html`<div class="fgrid">${d.fees.map((f, i) => html`<div><label class="f" for="a-${i}">${L[f.key] || f.key} (৳)</label><input class="input" id="a-${i}" type="number" min="1" inputmode="numeric" value="${f.value}"></div>`)}
-      <div class="full"><label class="f" for="a-acc">EM fees go to</label><select class="input" id="a-acc">${d.accounts.map(x => html`<option ${x === d.emAccount ? raw('selected') : ''}>${x}</option>`)}</select><p class="small muted" style="margin-top:6px">The EM fee of each person is on the Members tab of the tracker. bKash, Nagad and cash payments of the others go to the official account of that kind.</p></div></div>`,
+    const L = { 'GM fee': 'General Member', 'CM fee': 'Core Member', 'CA fee': 'Campus Ambassador, new', 'CA fee (GM to CA)': 'Campus Ambassador, was a GM' }, E = d.em, by = {};
+    if (E) E.people.forEach(p => { (by[p.fee] = by[p.fee] || []).push(p); });
+    const el = modal('Fee amounts', 'Change them any time. What is already in Finance stays as it is.', html`<div class="fgrid">${d.fees.map((f, i) => html`<div><label class="f" for="a-${i}">${L[f.key] || f.key} (৳)</label><input class="input" id="a-${i}" type="number" min="1" inputmode="numeric" value="${f.value}">
+        ${f.next ? html`<p class="small fe-nx">৳${f.next.v} from ${nice(f.next.from)} <button type="button" class="lnk" data-cancel="${f.key}">Cancel</button></p>` : f.before ? html`<p class="small muted fe-nx">Before ${nice(f.before.from)}: ৳${f.before.old}</p>` : ''}</div>`)}
+      <div><label class="f" for="a-from">New amounts count from</label><input class="input" id="a-from" type="date" value="${today()}"></div>
+      <div><label class="f" for="a-acc">EM fees go to</label><select class="input" id="a-acc">${d.accounts.map(x => html`<option ${x === d.emAccount ? raw('selected') : ''}>${x}</option>`)}</select></div>
+      <p class="full small muted">A payment counts with the fee of the day it was made. For a later day the change waits until then.</p></div>
+      ${E ? html`<h3 style="margin:18px 0 4px">Executive Members, every month</h3><div class="list">${Object.keys(by).sort((a, b) => by[b].length - by[a].length).map(k => html`<div class="list-i"><div class="t"><b>${tk(k)} a month</b><small>${by[k].length > 2 ? by[k].length + ' people' : by[k].map(p => p.name).join(', ')}</small></div>${E.write ? html`<button type="button" class="btn sm" data-emfee="${k}">Change</button>` : ''}</div>`)}</div>${E.write ? html`<p class="small muted">To change it for one person: Fees, Executive, Everyone.</p>` : ''}` : ''}`,
       html`<button class="btn" data-c>Cancel</button><button class="btn pri" data-ok>Save</button>`);
     el.querySelector('[data-c]').onclick = closeLayer;
-    el.querySelector('[data-ok]').onclick = async ev => { const s = { emAccount: v('a-acc') }; d.fees.forEach((f, i) => { s[f.key] = v('a-' + i); }); try { await run(ev.currentTarget, 'feeSettings', s); closeLayer(); after(); } catch (x) {} };
+    el.addEventListener('click', async e => {
+      const c = e.target.closest('[data-cancel]'), b = e.target.closest('[data-emfee]');
+      if (c) { try { await run(c, 'feeSettings', { cancel: c.dataset.cancel }); closeLayer(); after(); } catch (x) {} }
+      if (b) emFee(E, by[b.dataset.emfee], after);
+    });
+    el.querySelector('[data-ok]').onclick = async ev => { const s = { emAccount: v('a-acc'), from: v('a-from') }; d.fees.forEach((f, i) => { s[f.key] = v('a-' + i); }); try { await run(ev.currentTarget, 'feeSettings', s); closeLayer(); after(); } catch (x) {} };
+  }
+
+  function emFee(E, list, after) {
+    const one = list.length === 1, el = modal(one ? 'Monthly fee of ' + list[0].name : 'Monthly fee of ' + list.length + ' people', 'Months before the change keep the old fee, so nobody owes more for the past.', html`<div class="fgrid">
+      <div><label class="f" for="m-fee">New monthly fee (৳)</label><input class="input" id="m-fee" type="number" min="1" inputmode="numeric" placeholder="Now ${list[0].fee}"></div>
+      <div><label class="f" for="m-from">From</label><select class="input" id="m-from">${E.months.map(x => html`<option value="${x}" ${x === E.now ? raw('selected') : ''}>${mon(x)}</option>`)}</select></div>
+      ${one ? '' : html`<p class="full small">${list.map(p => p.name).join(', ')}</p>`}</div>`, html`<button class="btn" data-c>Cancel</button><button class="btn pri" data-ok>Save fee</button>`);
+    el.querySelector('[data-c]').onclick = closeLayer;
+    el.querySelector('[data-ok]').onclick = async ev => { if (!(Number(v('m-fee')) > 0)) return toast('Write the new monthly fee.', 'bad'); try { await run(ev.currentTarget, 'feeEmFee', { ids: list.map(p => p.id), fee: v('m-fee'), from: v('m-from') }); closeLayer(); after(); } catch (x) {} };
   }
 })();

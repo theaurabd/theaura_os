@@ -156,7 +156,7 @@
     let b; try { b = await FB(); } catch (e) { toast(e.message, 'bad'); return; }
     pre = pre || {}; let type = pre.type || 'Expense';
     const edit = !!pre.editId, act = b.projects.filter(p => p.status !== 'Closed');
-    const last = k => { try { return localStorage.getItem('aura_fin_' + k) || ''; } catch (e) { return ''; } }, act1 = act.length === 1 ? act[0].name : act.some(p => p.name === 'EB General Fund') ? 'EB General Fund' : '';
+    const last = k => { try { return localStorage.getItem('aura_fin_' + k) || ''; } catch (e) { return ''; } }, act1 = act.length === 1 ? act[0].name : '';          // never guessed: the wrong project would get the money
     const quick = !!pre.type && !edit && !pre.reqId, title = { 'Income': 'Money came in', 'Expense': 'Money went out', 'Account Transfer': 'Move money' };
     const pick = type.indexOf('Transfer') > 0 ? ['Account Transfer', 'Fund Transfer'] : ['Income', 'Expense', 'Account Transfer', 'Fund Transfer'];
     const el = modal(edit ? 'Change ' + pre.editId : (quick && title[type]) || 'New entry', type === 'Expense' ? 'The Finance Executive approves it, then it is verified.' : 'The Finance Executive approves it.', html`
