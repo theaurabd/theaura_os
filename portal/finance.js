@@ -55,7 +55,7 @@
       </section>
       ${d.seesAccounts ? html`<section class="card"><div class="row sb"><h3>Where the money is</h3>${A.mayOpen('fin-accounts') ? html`<a class="small" href="#/fin-accounts">Details</a>` : ''}</div>${acc.length ? html`<div class="list">${acc.map(a => html`<div class="list-i"><div class="t"><b>${a.name}</b>${a.custodian ? html`<small>${a.custodian}</small>` : ''}</div><b class="amt">${tk(a.balance)}</b></div>`)}</div>` : html`<p class="fn-none">Every account is empty.</p>`}</section>` : ''}
       </div><div class="fn-col">
-      <section class="card">
+      <section class="card fn-wait">
         <div class="row sb"><h3>Waiting for you</h3>${d.waiting.length > 1 ? html`<button class="btn sm" data-signall>Sign all ${d.waiting.length}</button>` : ''}</div>
         ${d.noFE && can('finance', 'ledger') ? html`<div class="note warn">Nobody has the title Finance Executive, so new entries cannot be approved.${can('finance', 'manage') ? html` <a href="#/fin-settings">Choose one</a>` : ''}</div>` : ''}
         ${d.waiting.length || todo.length ? html`<div class="list">${d.waiting.map(w => html`<div class="list-i" data-v="${w.id}"><div class="t"><b>${w.desc || w.head}</b><small>${A.nice(w.date)}, ${w.project || w.from || ''}${w.enteredName ? ', from ' + w.enteredName : ''}</small></div><b class="amt">${tk(w.amount)}</b><button class="btn sm pri" data-sign="${w.id}" data-kind="${w.status === 'Pending' ? 'approve' : 'verify'}">${w.status === 'Pending' ? 'Approve' : 'Verify'}</button></div>`)}
