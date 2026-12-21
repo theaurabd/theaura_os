@@ -29,7 +29,7 @@
       if (!E) { put(body, html`<div class="note warn">${d.emError || 'The EM Fee Tracker could not be opened.'}</div>`); return; }
       const list = () => { const q = st.q.toLowerCase(); return E.people.filter(p => (!st.due || p.total > 0) && (!q || (p.name + ' ' + p.id).toLowerCase().indexOf(q) >= 0)); };
       const nDue = E.people.length - E.clear;
-      put(body, html`<div class="row sb fe-top"><div class="seg sm"><button type="button" data-due="1" class="${st.due ? 'on' : ''}">Due ${nDue}</button><button type="button" data-due="" class="${st.due ? '' : 'on'}">Everyone ${E.people.length}</button></div>
+      put(body, html`${E.write === false && d.can.pay ? html`<div class="note warn" style="margin-bottom:12px">The portal can read the EM Fee Tracker but cannot write in it. Share the tracker with <b>${E.account}</b> as Editor. Until then, write payments in the tracker itself.</div>` : ''}<div class="row sb fe-top"><div class="seg sm"><button type="button" data-due="1" class="${st.due ? 'on' : ''}">Due ${nDue}</button><button type="button" data-due="" class="${st.due ? '' : 'on'}">Everyone ${E.people.length}</button></div>
           <div class="row"><input class="input" id="fe-q" placeholder="Find a name" aria-label="Find a name" value="${st.q}">${d.emUrl ? html`<a class="btn" href="${d.emUrl}" target="_blank" rel="noopener">Open the tracker</a>` : ''}</div></div>
         <div class="fe-key small muted"><i class="p"></i>Paid <i class="d"></i>Due <i class="n"></i>Not yet</div>
         <div id="fe-list"></div>
