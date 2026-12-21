@@ -6,7 +6,7 @@
   const { S, html, raw, put, $, $$, today, nice, copy, tk, ic, toast, modal, drawer, closeLayer, confirmBox, askText, errorBox, PAGES, api, run } = A;
   const v = id => { const e = document.getElementById(id); return e ? e.value.trim() : ''; };
   const mon = ym => A.MO[Number(ym.slice(5, 7)) - 1] + ' ' + ym.slice(0, 4), add = (ym, n) => { const d = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + n, 1)); return d.toISOString().slice(0, 7); };
-  const TABS = [['em', 'Monthly fees', 'EM'], ['gm', 'General', 'GM'], ['ca', 'Campus', 'CA'], ['cm', 'Core', 'CM']];
+  const TABS = [['em', 'Monthly fees', 'EM'], ['items', 'Other fees', ''], ['gm', 'General', 'GM'], ['ca', 'Campus', 'CA'], ['cm', 'Core', 'CM']];
   const NAMES = { GM: 'General Member', CA: 'Campus Ambassador', CM: 'Core Member', EM: 'Executive Member' };
   const say = p => p.every === 'Month' ? tk(p.fee) + ' a month' : p.every === 'Year' ? tk(p.fee) + ' a year' : p.every === 'Stopped' ? 'no fee' : 'any amount';
   const WORD = { p: 'paid', h: 'part paid', d: 'due', n: 'not yet', s: 'no fee', '-': 'before joining', '.': 'part of the yearly fee', v: 'any amount' };
@@ -39,7 +39,7 @@
         ${E.sheet && d.can.amounts ? html`<div class="note" style="margin-bottom:12px">The numbers here are right, but the Ledger tab inside the tracker could not be kept in step. ${E.sheet}</div>` : ''}
         <div class="row sb fe-top"><div class="seg sm">${[['due', 'Due ' + nDue], ['all', 'Everyone ' + E.people.length], ['left', 'No fee ' + E.left.length]].map(x => html`<button type="button" data-show="${x[0]}" class="${st.show === x[0] ? 'on' : ''}">${x[1]}</button>`)}</div>
           <div class="row">${groups.length > 1 && st.show !== 'left' ? html`<select class="input" id="fe-g" aria-label="Group"><option value="">Every group</option>${groups.map(g => html`<option ${st.group === g ? raw('selected') : ''}>${g}</option>`)}</select>` : ''}<input class="input" id="fe-q" placeholder="Find a name" aria-label="Find a name" value="${st.q}">${d.emUrl ? html`<a class="btn" href="${d.emUrl}" target="_blank" rel="noopener">Open the tracker</a>` : ''}</div></div>
-        <div class="fe-key small muted"><i class="p"></i>Paid <i class="h"></i>Part paid <i class="d"></i>Due <i class="n"></i>Not yet <i class="s"></i>No fee</div>
+        ${st.show === 'due' && nDue > 1 && d.can.amounts ? html`<div class="row" style="margin-bottom:10px"><button class="btn sm" data-mail>Email a reminder to all ${nDue}</button></div>` : ''}<div class="fe-key small muted"><i class="p"></i>Paid <i class="h"></i>Part paid <i class="d"></i>Due <i class="n"></i>Not yet <i class="s"></i>No fee</div>
         <div id="fe-list"></div>
         ${(E.did || []).length ? html`<details class="fn-opt"><summary>Changed by itself</summary><div class="list">${E.did.map(x => html`<div class="list-i"><div class="t"><b>${x.text}</b><small>${nice(x.at)}</small></div></div>`)}</div></details>` : ''}
         ${E.recent.length ? html`<details class="fn-opt"><summary>Last payments</summary><div class="list">${E.recent.map(p => html`<div class="list-i"><div class="t"><b>${p.name}</b><small>${nice(p.day)}, ${p.months || p.applies}, ${p.method}</small></div><b class="amt in">${tk(p.amount)}</b></div>`)}</div></details>` : ''}`);
@@ -51,7 +51,13 @@
     const drawGroups = (g, kind) => put(body, g.length ? html`${g.map((x, i) => html`<details class="fe-g" data-g="${kind + x.at}" ${(st.open[kind + x.at] === undefined ? i === 0 : st.open[kind + x.at]) ? raw('open') : ''}><summary><b>${x.name}</b><span>${x.n} ${x.n === 1 ? 'payment' : 'payments'}</span><b class="amt in">${tk(x.total)}</b></summary>
         <div class="list">${x.rows.map(r => html`<div class="list-i"><button type="button" class="t fe-t" data-v="${r.id}"><b>${r.name || r.desc}</b><small>${nice(r.date)}, ${r.id}${r.trx ? '' : ', no TrxID'}</small></button><b class="amt">${tk(r.amount)}</b>${r.fix && d.can.fix ? html`<button class="btn sm" data-fix="${r.id}" data-a="${r.amount}" data-n="${r.name}">Change amount</button>` : ''}</div>`)}</div></details>`)}`
       : html`<div class="empty"><b>No payments yet</b>They show here after HR verifies them.</div>`);
-    const draw = () => st.tab === 'em' ? drawEm() : drawGroups(d[st.tab], st.tab);
+    const drawItems = () => {
+      const L = d.items || [], open = L.filter(x => x.open), shut = L.filter(x => !x.open);
+      const card = x => html`<button type="button" class="fe-it" data-item="${x.id}"><div class="row sb"><b>${x.name}</b><span class="amt">${tk(x.amount)}</span></div><div class="meter"><i style="width:${x.want ? Math.round(x.got / x.want * 100) : 0}%"></i></div><div class="small muted">${x.done} of ${x.n} paid, ${tk(x.got)} of ${tk(x.want)}${x.by && x.open ? ', until ' + nice(x.by) : ''}</div></button>`;
+      put(body, html`<div class="row sb fe-top"><p class="sub" style="margin:0">A tour, an ID card, a T-shirt, a session: any fee, for anybody you choose.</p>${d.can.pay ? html`<button class="btn pri" data-newitem>${ic('plus')}New fee</button>` : ''}</div>
+        ${open.length ? html`<div class="fe-its">${open.map(card)}</div>` : html`<div class="empty"><b>No open fee</b>${d.can.pay ? 'Make one and see at a glance who has paid.' : ''}</div>`}${shut.length ? html`<details class="fn-opt"><summary>${shut.length} closed</summary><div class="fe-its">${shut.map(card)}</div></details>` : ''}`);
+    };
+    const draw = () => st.tab === 'em' ? drawEm() : st.tab === 'items' ? drawItems() : drawGroups(d[st.tab], st.tab);
     draw();
     body.addEventListener('toggle', e => { const g = e.target.dataset && e.target.dataset.g; if (g) st.open[g] = e.target.open; }, true);
 
@@ -60,6 +66,9 @@
       if ((b = x('[data-tab]'))) { st.tab = b.dataset.tab; $$('[data-tab]', m).forEach(y => { y.classList.toggle('on', y === b); y.setAttribute('aria-selected', y === b); }); return draw(); }
       if ((b = x('[data-show]'))) { st.show = b.dataset.show; return draw(); }
       if (x('[data-all]')) { st.all = true; return again(); }
+      if (x('[data-newitem]')) return itemForm(d, null, again);
+      if ((b = x('[data-item]'))) return item(d, b.dataset.item, again);
+      if (x('[data-mail]')) return remind(null, again);
       if (x('[data-tall]')) { st.tall = true; return again(); }
       if ((b = x('[data-pay]'))) return payForm(E, b.dataset.pay, again);
       if (x('[data-amounts]')) return amounts(d, again);
@@ -97,6 +106,49 @@
     end(); if (left > 0.001) t.push(p.open.length ? tk(left) + ' in advance' : 'a contribution of ' + tk(left)); return t.join(', ');
   }
 
+  /* ---------- other fees */
+  const chips = (id, list) => html`<div class="fe-ch" id="${id}">${list.map(x => html`<label><input type="checkbox" value="${x}"><span>${x}</span></label>`)}</div>`;
+  const who = el => { const c = id => $$('#' + id + ' input:checked', el).map(x => x.value), t = v('w-n').split(/[\n,;]+/).map(x => x.trim()).filter(Boolean), isId = x => /^AU?RA?-?\d+$/i.test(x); return { stages: c('w-s'), wings: c('w-w'), cohorts: c('w-c'), ids: t.filter(isId), names: t.filter(x => !isId(x)) }; };
+  const whoForm = d => html`<div class="full"><label class="f">Who is it for</label>${chips('w-s', d.lists.stages)}</div><details class="full fn-opt" style="margin-top:0"><summary>Only some wings or cohorts</summary><div class="stack">${chips('w-w', d.lists.wings)}${chips('w-c', d.lists.cohorts)}</div></details>
+      <div class="full"><label class="f" for="w-n">Or single people</label><textarea class="input" id="w-n" rows="2" placeholder="Member IDs, or names of guests. One per line."></textarea></div>`;
+  function itemForm(d, x, after) {
+    const el = modal(x ? 'Change ' + x.name : 'New fee', x ? 'A new amount counts for everyone who has not paid yet.' : '', html`<div class="fgrid"><div><label class="f" for="i-n">Name</label><input class="input" id="i-n" value="${x ? x.name : ''}" placeholder="e.g. Annual tour"></div><div><label class="f" for="i-a">Amount for one person (৳)</label><input class="input" id="i-a" type="number" min="1" inputmode="numeric" value="${x ? x.amount : ''}"></div>
+      ${x ? '' : whoForm(d)}
+      <div><label class="f" for="i-p">Project</label><select class="input" id="i-p"><option value="">Choose…</option>${d.projects.map(p => html`<option ${x && x.project === p ? raw('selected') : ''}>${p}</option>`)}</select></div><div><label class="f" for="i-h">Head</label><select class="input" id="i-h"><option value="">Choose…</option>${d.heads.map(h => html`<option ${x && x.head === h ? raw('selected') : ''}>${h}</option>`)}</select></div>
+      <div><label class="f" for="i-c">Money goes to</label><select class="input" id="i-c">${d.accounts.map(a => html`<option ${(x ? x.account : d.emAccount) === a ? raw('selected') : ''}>${a}</option>`)}</select></div><div><label class="f" for="i-b">Pay by (optional)</label><input class="input" id="i-b" type="date" value="${x ? x.by : ''}"></div></div>`,
+      html`<button class="btn" data-c>Cancel</button><button class="btn pri" data-ok>${x ? 'Save' : 'Make the fee'}</button>`, true);
+    el.querySelector('[data-c]').onclick = closeLayer;
+    el.querySelector('[data-ok]').onclick = async ev => {
+      const b = ev.currentTarget, f = { id: x ? x.id : '', name: v('i-n'), amount: v('i-a'), project: v('i-p'), head: v('i-h'), account: v('i-c'), by: v('i-b') }; if (!x) f.who = who(el);
+      try { let r = await run(b, 'itemSave', f); if (r.needConfirm) { const names = r.names.join(', ') + (r.n > r.names.length ? ' and ' + (r.n - r.names.length) + ' more' : ''); b.textContent = 'Yes, for ' + r.n + (r.n === 1 ? ' person' : ' people'); if (!el.querySelector('#i-sure')) { const s = document.createElement('div'); s.id = 'i-sure'; s.className = 'fe-cov'; s.style.marginTop = '12px'; el.querySelector('.fgrid').after(s); } put(el.querySelector('#i-sure'), html`<b>${r.n} ${r.n === 1 ? 'person' : 'people'}, ${tk(r.total)} together.</b> ${names}`); if (b.dataset.sure !== JSON.stringify(f)) { b.dataset.sure = JSON.stringify(f); return; } r = await run(b, 'itemSave', Object.assign(f, { sure: true })); } closeLayer(); after(); } catch (e) {}
+    };
+  }
+  function item(d, id, after) {
+    const x = d.items.find(q => q.id === id); if (!x) return; const can = d.can.pay, left = p => Math.max(0, p.amount - p.paid), order = x.people.slice().sort((a, b) => (a.out - b.out) || ((left(b) > 0) - (left(a) > 0)) || a.name.localeCompare(b.name));
+    const el = drawer(x.name, x.done + ' of ' + x.n + ' paid, ' + tk(x.got) + ' of ' + tk(x.want), html`<div class="meter"><i style="width:${x.want ? Math.round(x.got / x.want * 100) : 0}%"></i></div>
+      <dl class="kv" style="margin-top:12px"><dt>For one person</dt><dd>${tk(x.amount)}</dd><dt>Project</dt><dd>${x.project}</dd><dt>Head</dt><dd>${x.head}</dd>${x.by ? html`<dt>Pay by</dt><dd>${nice(x.by)}</dd>` : ''}</dl>
+      ${can ? html`<div class="row fe-act" style="margin:12px 0">${x.open ? html`<button class="btn sm" data-more>Add people</button><button class="btn sm" data-edit>Change the fee</button><button class="btn sm" data-list>Copy who has not paid</button><button class="btn sm" data-shut>Close it</button>` : html`<button class="btn sm" data-shut="1">Open again</button>`}</div>` : ''}
+      <div class="list">${order.map(p => html`<div class="list-i fe-tm"><div class="t"><b>${p.name}</b><small>${p.out ? 'Left out' + (p.note ? ': ' + p.note : '') : left(p) <= 0 ? 'Paid ' + tk(p.paid) + (p.wait ? ', waits for approval' : '') : p.paid ? tk(p.paid) + ' paid, ' + tk(left(p)) + ' left' : tk(p.amount) + ' to pay'}</small></div>${can && x.open ? html`<div class="fe-b">${p.out ? html`<button class="btn sm" data-in="${p.key}">Take back</button>` : left(p) > 0 ? html`<button class="btn sm" data-am="${p.key}">Other amount</button>${p.paid ? '' : html`<button class="btn sm" data-ou="${p.key}">Leave out</button>`}<button class="btn sm pri" data-pp="${p.key}">Paid</button>` : ''}</div>` : ''}</div>`)}</div>`);
+    el.addEventListener('click', async e => {
+      const g = s => e.target.closest(s), P = k => x.people.find(p => p.key === k); let b; const go = async (...a) => { try { await run(null, ...a); closeLayer(); await after(); } catch (y) {} };
+      if ((b = g('[data-pp]'))) return itemPay(d, x, P(b.dataset.pp), after);
+      if ((b = g('[data-am]'))) { const a = await askText('Another amount for ' + P(b.dataset.am).name, 'How much does this person pay in all?', 'e.g. 300'); if (a) go('itemPerson', x.id, b.dataset.am, 'amount', a); return; }
+      if ((b = g('[data-ou]'))) { const a = await askText('Leave out ' + P(b.dataset.ou).name, 'Why?', 'e.g. Does not join'); if (a) go('itemPerson', x.id, b.dataset.ou, 'out', a); return; }
+      if ((b = g('[data-in]'))) return go('itemPerson', x.id, b.dataset.in, 'in', '');
+      if ((b = g('[data-shut]'))) return go('itemClose', x.id, b.dataset.shut === '1');
+      if (g('[data-edit]')) return itemForm(d, x, after);
+      if (g('[data-list]')) return copy(x.name + ', ' + tk(x.amount) + (x.by ? ', until ' + nice(x.by) : '') + '\nNot paid yet:\n' + order.filter(p => !p.out && left(p) > 0).map((p, i) => (i + 1) + '. ' + p.name + (p.paid ? ' (' + tk(left(p)) + ' left)' : '')).join('\n'), 'List');
+      if (g('[data-more]')) { const m2 = modal('Add people to ' + x.name, 'Who is already on the list is not added twice.', html`<div class="fgrid">${whoForm(d)}</div>`, html`<button class="btn" data-c>Cancel</button><button class="btn pri" data-ok>Add</button>`); m2.querySelector('[data-c]').onclick = closeLayer; m2.querySelector('[data-ok]').onclick = async ev => { try { await run(ev.currentTarget, 'itemMore', x.id, who(m2)); closeLayer(); after(); } catch (y) {} }; }
+    });
+  }
+  function itemPay(d, x, p, after) {
+    const left = p.amount - p.paid, el = modal(p.name + ' paid', x.name + ', ' + tk(left) + ' to pay', html`<div class="fgrid"><div><label class="f" for="y-a">Amount (৳)</label><input class="input" id="y-a" type="number" min="1" inputmode="numeric" value="${left}"></div><div><label class="f" for="y-d">Date</label><input class="input" id="y-d" type="date" value="${today()}" max="${today()}"></div>
+      <div><label class="f" for="y-m">Paid by</label><select class="input" id="y-m">${['bKash', 'Nagad', 'Bank', 'Cash'].map(m => html`<option>${m}</option>`)}</select></div><div id="y-w"><label class="f" for="y-t">TrxID</label><input class="input" id="y-t" autocomplete="off"></div><div class="full"><label class="f" for="y-c">Money went to</label><select class="input" id="y-c">${d.accounts.map(a => html`<option ${a === x.account ? raw('selected') : ''}>${a}</option>`)}</select></div></div>`,
+      html`<button class="btn" data-c>Cancel</button><button class="btn pri" data-ok>Save payment</button>`);
+    $('#y-m').onchange = () => { $('#y-w').style.display = v('y-m') === 'Cash' ? 'none' : ''; }; el.querySelector('[data-c]').onclick = closeLayer;
+    el.querySelector('[data-ok]').onclick = async ev => { try { await run(ev.currentTarget, 'itemPay', { id: x.id, key: p.key, amount: v('y-a'), date: v('y-d'), method: v('y-m'), trx: v('y-t'), account: v('y-c') }); closeLayer(); await after(); } catch (e) {} };
+  }
+
   /* ---------- one person: everything about the fee in one place */
   function person(d, id, after) {
     const E = d.em, p = E.people.concat(E.left).find(x => x.id === id); if (!p) return;
@@ -105,15 +157,21 @@
       <dl class="kv" style="margin-top:14px"><dt>Paid this term</dt><dd>${tk(p.paid)}</dd>${p.last ? html`<dt>Last payment</dt><dd>${nice(p.last)}</dd>` : ''}${p.open.length ? html`<dt>Next to pay</dt><dd>${mon(p.open[0][0])}, ${tk(p.open[0][1])}</dd>` : ''}${p.go ? html`<dt>Let go</dt><dd>${tk(p.go)}${p.gone.map(g => html`<br><span class="small muted">${g.why}${g.by ? ', ' + g.by : ''}</span>`)}</dd>` : ''}</dl>
       <h3 style="margin:16px 0 6px">The fee over time</h3><ol class="chain">${p.segs.map(s => html`<li><b>From ${mon(s.from)}: ${say(s)}</b> ${s.group}<small>${s.why || ''}${s.plan && can ? html` <button type="button" class="lnk" data-off="${s.from}">Take back</button>` : ''}</small></li>`)}</ol>
       ${can ? html`<h3 style="margin:16px 0 8px">Change</h3><div class="row fe-act"><button class="btn" data-c="fee">New fee or group</button>${p.every === 'Stopped' ? '' : html`<button class="btn" data-c="pause">Pause some months</button><button class="btn" data-c="stop">Stop the fee</button>`}${p.due ? html`<button class="btn" data-c="go">Let go of dues</button>` : ''}</div>` : ''}`,
-      html`${p.total ? html`<button class="btn" data-rem>Copy reminder</button>` : ''}${d.can.pay ? html`<button class="btn pri" data-p>Add payment</button>` : ''}`);
+      html`${p.total ? html`<button class="btn" data-rem>Copy reminder</button>${d.can.amounts ? html`<button class="btn" data-mailone>Email reminder</button>` : ''}` : ''}${d.can.pay ? html`<button class="btn pri" data-p>Add payment</button>` : ''}`);
     const q = s => el.querySelector(s), on = (s, f) => { const b = q(s); if (b) b.onclick = f; };
-    on('[data-rem]', () => copy(reminder(p, E), 'Reminder')); on('[data-p]', () => payForm(E, p.id, after));
+    on('[data-rem]', () => copy(reminder(p, E), 'Reminder')); on('[data-mailone]', () => remind([p.id], after, p.name)); on('[data-p]', () => payForm(E, p.id, after));
     el.addEventListener('click', async e => {
       const o = e.target.closest('[data-off]'), c = e.target.closest('[data-c]');
       if (o) { try { await run(o, 'duePlanOff', p.id, o.dataset.off); closeLayer(); after(); } catch (x) {} return; }
       if (!c) return; const k = c.dataset.c;
       if (k === 'go') return letGo(p, after); planForm(E, [p], k, after);
     });
+  }
+  async function remind(ids, after, name) {
+    let q; try { q = await api('dueRemind', ids, false); } catch (e) { return toast(e.message, 'bad'); }
+    if (!q.needConfirm) return toast(q.msg || 'Done.', 'good');
+    if (!await confirmBox('Send ' + (q.n === 1 ? 'a reminder' : q.n + ' reminders'), (name || q.n + (q.n === 1 ? ' person' : ' people')) + ' gets an email about ' + tk(q.total) + ' that is still open. Who had one in the last seven days is left out.', 'Send')) return;
+    try { await run(null, 'dueRemind', ids, true); closeLayer(); after(); } catch (e) {}
   }
   function letGo(p, after) {
     const el = modal('Let go of dues', p.name + ' owes ' + tk(p.due) + ' for this term.', html`<div class="fgrid"><div><label class="f" for="g-a">How much (৳)</label><input class="input" id="g-a" type="number" min="1" max="${p.due}" value="${p.due}"></div><div class="full"><label class="f" for="g-w">Why</label><input class="input" id="g-w" placeholder="e.g. Left in October, agreed by the board"></div></div>`,

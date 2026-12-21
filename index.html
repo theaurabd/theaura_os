@@ -100,6 +100,7 @@ textarea{min-height:92px;resize:vertical}.two{display:grid;grid-template-columns
 @media(max-width:460px){.nums{grid-template-columns:1fr 1fr}.nums div:nth-child(3){border-left:0}.nums div:nth-child(n+3){border-top:1px solid var(--line)}}
 @media(min-width:760px){main{padding-bottom:60px}.tabs{position:static;border:1px solid var(--line);border-radius:14px;margin:0 0 18px;padding:0 6px}.tabs a{flex-direction:row;justify-content:center;gap:8px;font-size:14px;padding:11px 4px}.tabs svg{width:19px;height:19px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.fm{display:flex;gap:3px;margin:12px 0 10px}.fm i{flex:1;font-style:normal;font-size:11px;font-weight:700;height:24px;border-radius:5px;display:grid;place-items:center;background:var(--bg);color:var(--ink2)}.fm .p{background:var(--brand);color:var(--brandink)}.fm .h{background:linear-gradient(135deg,var(--brand) 50%,var(--bg) 50%);color:var(--ink)}.fm .d{background:transparent;color:var(--bad);box-shadow:inset 0 0 0 2px var(--bad)}.fm .s{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}.fm .x{background:transparent;color:transparent}
 </style></head><body>
 <script>try{if(localStorage.getItem('aura_theme')==='dark'){document.documentElement.setAttribute('data-aura','dark');document.querySelector('meta[name=theme-color]').content='#0B1411'}}catch(e){}</script>
 <main id="main"><noscript><p>Please turn on JavaScript to open your page.</p></noscript></main>
@@ -219,6 +220,7 @@ function home() {
     '<button data-sheet="claim">' + ic('send') + 'Share work you did</button>' +
     (hasTasks() ? '<a href="' + TASKS + '">' + ic('task') + 'Open my tasks</a>' : '<button data-go="activities">' + ic('list') + 'My attendance</button>') +
     '<button data-sheet="blood">' + ic('drop') + 'I donated blood</button><button data-sheet="update">' + ic('edit') + 'Update my details</button></div>' +
+    fee() +
     (up.length ? '<h2>Coming up</h2><div class="box">' + up.map(function (u) { return '<div class="row"><div><b>' + esc(u.name) + '</b><small>' + esc([dayText(u.day), u.time, u.online ? 'Online' : ''].filter(String).join(', ')) + '</small></div>' + (u.must ? '<span class="tag w">Required</span>' : '') + '</div>'; }).join('') + '</div>' : '') +
     '<h2>' + esc(m.label) + '</h2><div class="box pad">' + (n(m.chances) ? '<b>You came to ' + num(m.came) + ' of ' + many(m.chances, 'activity').replace('activitys', 'activities') + '</b><div class="meter"><i style="width:' + Math.min(100, Math.round(n(m.came) / n(m.chances) * 100)) + '%"></i></div>' : '<b>No activities yet this month</b><br>') +
       '<span class="mute">' + many(m.pts, 'point') + ' and ' + many(m.hrs, 'hour') + ' earned this month</span></div>' +
@@ -226,6 +228,15 @@ function home() {
       '<div><b>' + (a.part == null ? '–' : a.part + '%') + '</b><span>Participation</span></div><div><b>' + (a.duty == null ? '–' : a.duty + '%') + '</b><span>Duties done</span></div></div>' +
       '<p class="help">You came ' + num(a.came) + ' of ' + num(a.chances) + ' times' + (a.led ? ' and led ' + many(a.led, 'activity').replace('activitys', 'activities') : '') + '.' + (a.contrib ? ' ' + many(a.contrib, 'point') + ' came from work outside activities.' : '') + '</p>' +
     '<h2>Latest activities<button data-go="activities">See all</button></h2><div class="box">' + (D.recent.slice(0, 4).map(act).join('') || '<div class="none">The activities you join will show up here.</div>') + '</div>';
+}
+/** Only people with a monthly fee have this box. */
+function fee() {
+  var f = D.fees; if (!f) return '';
+  var W = { p: 'paid', h: 'part paid', d: 'due', n: 'not yet', s: 'no fee', '-': 'before joining', '.': 'yearly fee', v: 'any amount' }, tk = function (x) { return '৳' + num(x); };
+  var say = f.every === 'month' ? tk(f.fee) + ' a month' : f.every === 'year' ? tk(f.fee) + ' a year' : f.every === 'any' ? 'Any amount you like' : 'No fee now';
+  return '<h2>Your fee</h2><div class="box pad"><b>' + (n(f.owe) ? tk(f.owe) + ' is open' : 'All paid, thank you') + '</b><br><span class="mute">' + esc(say + (!n(f.owe) && f.next ? '. Next: ' + f.next : '')) + '</span>' +
+    (f.every === 'month' ? '<div class="fm" role="img" aria-label="' + esc(f.months.map(function (x) { return x[0] + ' ' + (W[x[1]] || ''); }).join(', ')) + '">' + f.months.map(function (x) { return '<i class="' + ({ '-': 'x', '.': 's' }[x[1]] || esc(x[1])) + '">' + esc(x[0].charAt(0)) + '</i>'; }).join('') + '</div>' : '') +
+    (n(f.owe) ? '<span class="mute">Paid already? Send the TrxID to the Finance team.</span>' : '') + '</div>';
 }
 function activities() {
   var G = { all: ['All', function () { return true; }], came: ['Came', function (r) { return r.status === 'Present' || r.status === 'Late'; }], missed: ['Missed', function (r) { return r.status === 'Absent'; }], leave: ['On leave', function (r) { return r.status === 'Leave'; }] };

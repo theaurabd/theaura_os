@@ -154,7 +154,7 @@
   const LOOKS = /^(tabRow|attLoad|attQr|bloodSearch|finVoucher|tplPreview|tplTest|tkHistory|mailPreview|certCheck|certLoad|mergePreview|shRead|shTabs|connGet|connTest|ping|ver|boot|login|logout|batch|memberLink|attFind|gtLive|gtFind|gtCheck)$/;
   const FRESH = 20000, KEEP = 30 * 60000, kept = new Map(), flying = new Map();
   const keyOf = (fn, args) => fn + JSON.stringify(args);
-  const groupOf = fn => READS[fn] || (/^(fin|fee|due)/.test(fn) ? 'fin' : /^tk/.test(fn) ? 'tk' : /^gt/.test(fn) ? 'gt' : /^(co|sh)[A-Z]/.test(fn) ? 'co' : /^(tpl|mail|plan)/.test(fn) ? 'mail' : /^(acc|user|role|signOut)/.test(fn) ? 'acc' : /^(setting|sys|conn|control)/.test(fn) ? 'set' : 'os');
+  const groupOf = fn => READS[fn] || (/^(fin|fee|due|item)/.test(fn) ? 'fin' : /^tk/.test(fn) ? 'tk' : /^gt/.test(fn) ? 'gt' : /^(co|sh)[A-Z]/.test(fn) ? 'co' : /^(tpl|mail|plan)/.test(fn) ? 'mail' : /^(acc|user|role|signOut)/.test(fn) ? 'acc' : /^(setting|sys|conn|control)/.test(fn) ? 'set' : 'os');
   let used = new Set(), touched = false, noBatch = DEMO, noVer = DEMO, busyN = 0, lastAt = 0;
 
   async function post(fn, args) {
