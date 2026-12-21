@@ -148,13 +148,13 @@
      newer copy is fetched behind the page, requests made together travel as one, and likely next pages are fetched ahead. */
   const READS = { dashboard: 'os', membersList: 'os', memberGet: 'os', tabList: 'os', leaderboard: 'os', impact: 'os', alerts: 'os', health: 'os', wings: 'os', certTypes: 'os', inbox: 'os',
     tplList: 'mail', tplLoad: 'mail', mailInfo: 'mail', accList: 'acc', audit: 'acc', settingsGet: 'set', sysStatus: 'set', controlGet: 'set', planList: 'mail',
-    finBoot: 'fin', finSummary: 'fin', finLedger: 'fin', finDonations: 'fin', finProject: 'fin', finRequests: 'fin', finAccounts: 'fin', finReport: 'fin', finMini: 'fin', finSettingsGet: 'fin',
+    finBoot: 'fin', finSummary: 'fin', finLedger: 'fin', finDonations: 'fin', finProject: 'fin', finRequests: 'fin', finAccounts: 'fin', finReport: 'fin', finMini: 'fin', finSettingsGet: 'fin', feeBoard: 'fin',
     tkMe: 'tk', tkLeader: 'tk', tkDash: 'tk', tkMini: 'tk', tkStruct: 'tk', tkSys: 'tk', coBoot: 'co', coMini: 'co', coView: 'co', shList: 'co', gtBoot: 'gt', gtLists: 'gt' };
   // Always fetched, but they change nothing
   const LOOKS = /^(tabRow|attLoad|attQr|bloodSearch|finVoucher|tplPreview|tplTest|tkHistory|mailPreview|certCheck|certLoad|mergePreview|shRead|shTabs|connGet|connTest|ping|ver|boot|login|logout|batch|memberLink|attFind|gtLive|gtFind|gtCheck)$/;
   const FRESH = 20000, KEEP = 30 * 60000, kept = new Map(), flying = new Map();
   const keyOf = (fn, args) => fn + JSON.stringify(args);
-  const groupOf = fn => READS[fn] || (/^fin/.test(fn) ? 'fin' : /^tk/.test(fn) ? 'tk' : /^gt/.test(fn) ? 'gt' : /^(co|sh)[A-Z]/.test(fn) ? 'co' : /^(tpl|mail|plan)/.test(fn) ? 'mail' : /^(acc|user|role|signOut)/.test(fn) ? 'acc' : /^(setting|sys|conn|control)/.test(fn) ? 'set' : 'os');
+  const groupOf = fn => READS[fn] || (/^(fin|fee)/.test(fn) ? 'fin' : /^tk/.test(fn) ? 'tk' : /^gt/.test(fn) ? 'gt' : /^(co|sh)[A-Z]/.test(fn) ? 'co' : /^(tpl|mail|plan)/.test(fn) ? 'mail' : /^(acc|user|role|signOut)/.test(fn) ? 'acc' : /^(setting|sys|conn|control)/.test(fn) ? 'set' : 'os');
   let used = new Set(), touched = false, noBatch = DEMO, noVer = DEMO, busyN = 0, lastAt = 0;
 
   async function post(fn, args) {
@@ -216,6 +216,7 @@
     if (!READS[fn]) {
       const d = await net(fn, args);
       if (!LOOKS.test(fn) && !(d && d.needConfirm)) wrote(fn);
+      if (paid(fn, args) && !DEMO) feesSoon();
       return d;
     }
     const key = keyOf(fn, args), hit = kept.get(key); used.add(key);
@@ -223,6 +224,9 @@
     if (Date.now() - hit.at > FRESH) fetchRead(fn, args).then(r => { if (r.changed && used.has(key)) newer(); }).catch(() => {});
     return JSON.parse(hit.s);
   }
+  /** A payment was just verified: its fee goes to Finance behind the page. Without this the timer does it within 15 minutes. */
+  const paid = (fn, a) => (fn === 'inboxDo' && a[2] === true && ['applications', 'ca', 'promotions'].indexOf(a[0]) >= 0) || (fn === 'tabSave' && a[2] && a[2].Payment === 'Verified');
+  const feesSoon = debounceLate(() => { net('feeSync', []).then(r => { if (r && r.n) { wrote('feeSync'); toast(r.msg, 'good'); } }).catch(() => {}); }, 1200);
   /** After a change: its own area is fetched again, the rest is shown at once and checked behind the page. */
   function wrote(fn) {
     const g = groupOf(fn);
@@ -242,7 +246,7 @@
   function ahead(list) { list.forEach(x => { const key = keyOf(x[0], x.slice(1)), h = kept.get(key); if (!h || Date.now() - h.at > 5 * 60000) fetchRead(x[0], x.slice(1)).catch(() => {}); }); }
   const NEXT = { dashboard: () => [['dashboard', S.dashF]], members: () => [['membersList']], attendance: () => [['tabList', 'activities']], activities: () => [['tabList', 'activities']], alerts: () => [['alerts']],
     wings: () => [['wings']], health: () => [['health']], templates: () => [['tplList']], 'send-email': () => [['mailInfo'], ['planList']], inbox: () => [['inbox']], control: () => [['controlGet'], ['planList']], access: () => [['accList']], settings: () => [['settingsGet']],
-    fin: () => [['finBoot'], ['finSummary', { board: '' }]], 'fin-ledger': () => [['finBoot'], ['finLedger']], 'fin-requests': () => [['finBoot'], ['finRequests']], 'fin-donations': () => [['finBoot'], ['finDonations']], 'fin-accounts': () => [['finBoot'], ['finAccounts']],
+    fin: () => [['finBoot'], ['finSummary', { board: '' }]], fees: () => [['feeBoard']], 'fin-ledger': () => [['finBoot'], ['finLedger']], 'fin-requests': () => [['finBoot'], ['finRequests']], 'fin-donations': () => [['finBoot'], ['finDonations']], 'fin-accounts': () => [['finBoot'], ['finAccounts']],
     tasks: () => [['tkMe']], 'tasks-team': () => [['tkLeader']], 'tasks-org': () => [['tkDash']], 'tasks-structure': () => [['tkStruct']], 'tasks-system': () => [['tkSys']], 'fin-settings': () => [['finSettingsGet']], certificates: () => [['tabList', 'certificates'], ['certTypes']], cohort: () => [['coBoot']], sheets: () => [['shList']], gate: () => [['gtBoot']], 'gate-lists': () => [['gtLists']] };
   function aheadOf(name) { const n = NEXT[name] || (TBL[name] ? () => [['tabList', TBL[name].res]] : null); if (n && !DEMO) ahead(n()); }
 
@@ -1466,7 +1470,7 @@
     const cbox = document.createElement('div'); cbox.className = 'card'; m.querySelector('.stack').appendChild(cbox);
     const loadConn = async () => {
       let c; try { c = await api('connGet'); } catch (e) { put(cbox, errorBox(e)); return; }
-      const tests = { FIN_ID: 'finance', TASKS_URL: 'tasks', COHORT_FOLDER: 'cohort', GATE_ID: 'gate' };
+      const tests = { FIN_ID: 'finance', EM_ID: 'em', TASKS_URL: 'tasks', COHORT_FOLDER: 'cohort', GATE_ID: 'gate' };
       put(cbox, html`<h3 style="margin-bottom:4px">${ic('plug')}Connections</h3><p class="sub">The other Aura systems this portal works with. Only an Owner can change them.</p>
         ${c.map(x => html`<div class="conn"><div class="t"><b>${x.label}</b><small>${x.help}</small></div><div class="v">${x.canEdit ? html`<input class="input" data-conn="${x.key}" value="${x.secret ? '' : x.value}" placeholder="${x.secret ? (x.value || 'Not set') : ''}">` : html`<span class="code small">${x.value || 'Not set'}</span>`}
           ${x.canEdit ? html`<button class="btn sm" data-csave="${x.key}">Save</button>` : ''}${tests[x.key] ? html`<button class="btn sm" data-ctest="${tests[x.key]}">Test</button>` : ''}</div></div>`)}`);

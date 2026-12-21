@@ -17,15 +17,16 @@
   const MON = (k) => { const m = String(k).match(/^(\d{4})-(\d{2})/); return m ? A.MO[+m[2] - 1] + ' ' + m[1].slice(2) : k; };
 
   A.addNav('Finance', [
-    ['fin', 'Finance overview', 'wallet', 'finance', 'Where the money is, and what is waiting for you'],
-    ['fin-projects', 'Projects', 'coins', 'finance', 'Budget, income and spending for each project'],
+    ['fin', 'Finance', 'wallet', 'finance', 'How much there is, what came and went, and what waits for you'],
+    ['fees', 'Fees', 'hand', 'finance', 'Member fees: who paid, who is due', 'ledger'],
     ['fin-requests', 'Bills & requests', 'receipt', 'finance', 'Bills, advances and money collected by project teams'],
-    ['fin-ledger', 'Ledger', 'list', 'finance', 'Every entry, with who approved and verified it', 'ledger'],
-    ['fin-donations', 'Donations', 'hand', 'finance', 'Donations and money receipts', 'ledger'],
-    ['fin-accounts', 'Accounts', 'bank', 'finance', 'Accounts, cash held by people, dues and monthly checks', 'ledger'],
-    ['fin-reports', 'Statements', 'chart', 'finance', 'Income and expenditure, receipts and payments, project summaries', 'reports'],
-    ['fin-settings', 'Finance settings', 'sliders', 'finance', 'Signers, heads and the verification threshold', 'manage']
+    ['fin-projects', 'Projects', 'coins', 'finance', 'Budget, income and spending for each project'],
+    ['fin-ledger', 'All entries', 'list', 'finance', 'Every entry, with who approved and verified it', 'ledger']
   ], 'Admin');
+  // used now and then: opened from "More" on the Finance page and from the search
+  const MORE = [['fin-donations', 'Donations', 'hand', 'Donations and money receipts', 'ledger'], ['fin-accounts', 'Accounts and dues', 'bank', 'Cash held by people, dues, monthly checks', 'ledger'],
+    ['fin-reports', 'Statements', 'chart', 'Income and expenditure, for a PDF', 'reports'], ['fin-settings', 'Finance settings', 'sliders', 'Signers, heads and the verification limit', 'manage']];
+  MORE.forEach(x => A.addRoute(x[0], x[1], x[2], 'finance', x[4]));
   A.addRoute('fin-project', 'Project', 'coins', 'finance');
 
   A.systems.push({ show: () => can('finance', 'view'), label: 'Finance', icon: 'wallet', href: 'fin', load: async () => {
@@ -35,60 +36,70 @@
 
   /* ================================================================ overview */
   PAGES.fin = async (m) => {
-    put(m, html`<div class="kpis">${[1, 2, 3, 4, 5].map(() => html`<div class="card kpi"><div class="skel" style="height:44px"></div></div>`)}</div>`);
+    put(m, html`<div class="fn"><div class="card"><div class="skel" style="height:150px"></div></div><div class="card"><div class="skel" style="height:150px"></div></div></div>`);
     let b, d; const board = S.finBoard || '';
     try { [b, d] = await Promise.all([FB(), api('finSummary', { board: board })]); } catch (e) { put(m, errorBox(e)); return; }
-    const delta = (a, p) => p ? html`<div class="trend ${a >= p ? 'up' : 'down'}">${a >= p ? '▲' : '▼'} ${Math.abs(Math.round((a - p) / p * 100))}% vs last month</div>` : html`<div class="trend">Last month ${tk(p)}</div>`;
-    put(m, html`<div class="stack">
-      <div class="row sb fin-top"><div class="row">${b.boards.length > 1 ? html`<select class="input" id="fin-board" style="width:auto"><option value="">Both boards</option>${b.boards.map(x => html`<option ${board === x ? raw('selected') : ''}>${x}</option>`)}</select>` : ''}
-        <span class="small muted">${d.title ? html`You sign as <b>${d.title}</b>` : html`No signing title for you in Finance settings`}${b.limited ? ' · You see only your projects' : ''}</span></div>
-        <div class="row">${can('finance', 'submit') ? html`<button class="btn" data-req>${ic('receipt')}Send a bill</button>` : ''}${can('finance', 'entry') ? html`<button class="btn" data-don>${ic('hand')}Donation</button><button class="btn pri" data-new>${ic('plus')}New entry</button>` : ''}</div></div>
-      ${!d.signersSet && can('finance', 'manage') ? html`<div class="note warn">${ic('alert')} Nobody has a signing title yet, so nothing can be approved. Add the Finance Executive, AGS, GS and President in <a href="#/fin-settings">Finance settings</a>.</div>` : ''}
-      <div class="kpis">
-        <div class="card kpi"><div class="lab">${d.seesAccounts ? 'Cash in hand' : 'Balance of your projects'}</div><div class="val">${tk(d.seesAccounts ? d.cash : d.funds)}</div>${d.match === null ? html`<div class="trend">${board || 'Posted entries only'}</div>` : d.match ? html`<div class="trend up">${ic('check')} Accounts and funds match</div>` : html`<div class="trend down">${ic('alert')} Off by ${tk(d.diff)}</div>`}</div>
-        <div class="card kpi"><div class="lab">In this month</div><div class="val">${tk(d.month.income)}</div>${delta(d.month.income, d.month.prevIncome)}</div>
-        <div class="card kpi"><div class="lab">Out this month</div><div class="val">${tk(d.month.expense)}</div>${delta(d.month.expense, d.month.prevExpense)}</div>
-        <div class="card kpi"><div class="lab">Waiting for you</div><div class="val">${d.waitingCount}</div><div class="trend">${d.pendingApproval} to approve · ${d.pendingVerify} to verify</div></div>
-        <div class="card kpi"><div class="lab">Bills to enter</div><div class="val">${d.openRequests}</div><div class="trend">${d.myRequests ? d.myRequests + ' of yours waiting' : 'From project teams'}</div></div></div>
-      <div class="grid g2">
-        <div class="card"><div class="row sb"><h3>${ic('check')}Waiting for your signature</h3>${d.waiting.length > 1 ? html`<button class="btn sm" data-signall>Sign all ${d.waiting.length}</button>` : ''}</div>
-          ${d.waiting.length ? html`<div class="list">${d.waiting.map(w => html`<div class="list-i" data-v="${w.id}"><div class="t"><b>${w.desc || w.head}</b><small>${w.id} · ${A.nice(w.date)} · ${w.project || w.from || ''} · ${w.status === 'Pending' ? 'approve' : 'verify'}</small></div><b class="amt">${tk(w.amount)}</b><button class="btn sm pri" data-sign="${w.id}" data-kind="${w.status === 'Pending' ? 'approve' : 'verify'}">${w.status === 'Pending' ? 'Approve' : 'Verify'}</button></div>`)}</div>`
-            : html`<div class="empty">${ic('check')}<b>All signed</b>Nothing is waiting for you.</div>`}</div>
-        <div class="card"><h3>${ic('chart')}Money in and out, last 12 months</h3><div class="chart" id="fin-flow"></div></div>
+    const again = () => PAGES.fin(m), acc = d.accounts.filter(a => a.balance).sort((x, y) => y.balance - x.balance), entry = can('finance', 'entry'), FEEN = { 'Membership Fee (GM)': 'General Members', 'Membership Fee (CM)': 'Core Members', 'Membership Fee (EM)': 'Executive Members', 'Registration Fee': 'Registration' };
+    const todo = [];
+    if (d.openRequests) todo.push(['fin-requests', d.openRequests + (d.openRequests === 1 ? ' bill' : ' bills') + ' to enter', 'Sent by project teams']);
+    if (d.feeCheck) todo.push(['fees', d.feeCheck + (d.feeCheck === 1 ? ' fee' : ' fees') + ' to check', 'Paid, but not found in the ledger']);
+    const more = MORE.filter(x => A.mayOpen(x[0]));
+    put(m, html`<div class="fn">
+      <div class="fn-col">
+      <section class="card fn-now">
+        <div class="row sb"><span class="fn-l">${d.seesAccounts ? 'Money The Aura has now' : 'Balance of your projects'}</span>${b.boards.length > 1 && !b.limited ? html`<select class="input" id="fin-board" aria-label="Board"><option value="">Both boards</option>${b.boards.map(x => html`<option ${board === x ? raw('selected') : ''}>${x}</option>`)}</select>` : ''}</div>
+        <div class="fn-big">${tk(d.seesAccounts ? d.cash : d.funds)}</div>
+        ${d.match === false ? html`<div class="small warn-t">${ic('alert')} Accounts and projects differ by ${tk(d.diff)}</div>` : ''}
+        <div class="fn-io"><div><small>Came in this month</small><b class="amt in">${tk(d.month.income)}</b></div><div><small>Went out this month</small><b class="amt out">${tk(d.month.expense)}</b></div></div>
+        <div class="fn-act">${entry ? html`<button class="btn pri" data-in>Money came in</button><button class="btn pri" data-out>Money went out</button><button class="btn" data-move>Move money</button>` : ''}${can('finance', 'submit') ? html`<button class="btn" data-req>Send a bill</button>` : ''}</div>
+      </section>
+      ${d.seesAccounts ? html`<section class="card"><div class="row sb"><h3>Where the money is</h3>${A.mayOpen('fin-accounts') ? html`<a class="small" href="#/fin-accounts">Details</a>` : ''}</div>${acc.length ? html`<div class="list">${acc.map(a => html`<div class="list-i"><div class="t"><b>${a.name}</b>${a.custodian ? html`<small>${a.custodian}</small>` : ''}</div><b class="amt">${tk(a.balance)}</b></div>`)}</div>` : html`<p class="fn-none">Every account is empty.</p>`}</section>` : ''}
+      </div><div class="fn-col">
+      <section class="card">
+        <div class="row sb"><h3>Waiting for you</h3>${d.waiting.length > 1 ? html`<button class="btn sm" data-signall>Sign all ${d.waiting.length}</button>` : ''}</div>
+        ${d.noFE && can('finance', 'ledger') ? html`<div class="note warn">Nobody has the title Finance Executive, so new entries cannot be approved.${can('finance', 'manage') ? html` <a href="#/fin-settings">Choose one</a>` : ''}</div>` : ''}
+        ${d.waiting.length || todo.length ? html`<div class="list">${d.waiting.map(w => html`<div class="list-i" data-v="${w.id}"><div class="t"><b>${w.desc || w.head}</b><small>${A.nice(w.date)}, ${w.project || w.from || ''}${w.enteredName ? ', from ' + w.enteredName : ''}</small></div><b class="amt">${tk(w.amount)}</b><button class="btn sm pri" data-sign="${w.id}" data-kind="${w.status === 'Pending' ? 'approve' : 'verify'}">${w.status === 'Pending' ? 'Approve' : 'Verify'}</button></div>`)}
+          ${todo.map(t => html`<a class="list-i" href="#/${t[0]}"><div class="t"><b>${t[1]}</b><small>${t[2]}</small></div>${ic('arrow')}</a>`)}</div>`
+          : html`<p class="fn-none">Nothing. You are up to date.</p>`}
+        ${d.pendingApproval + d.pendingVerify > d.waiting.length ? html`<p class="small muted">With others: ${d.pendingApproval} to approve, ${d.pendingVerify} to verify.</p>` : ''}
+      </section>
+      ${A.mayOpen('fees') ? html`<section class="card"><div class="row sb"><h3>Member fees this month</h3><a class="small" href="#/fees">Open fees</a></div>${(d.feeMonth || []).length ? html`<div class="list">${d.feeMonth.map(f => html`<div class="list-i"><div class="t"><b>${FEEN[f.head] || f.head}</b><small>${f.n} ${f.n === 1 ? 'payment' : 'payments'}</small></div><b class="amt in">${tk(f.amount)}</b></div>`)}</div>` : html`<p class="fn-none">No fees yet this month.</p>`}</section>` : ''}
       </div>
-      <div class="grid g2">
-        ${d.seesAccounts ? html`<div class="card"><div class="row sb"><h3>${ic('bank')}Where the money is</h3><a class="small" href="#/fin-accounts">All accounts</a></div><div id="fin-acc"></div></div>` : ''}
-        <div class="card"><h3>${ic('coins')}Whose money it is</h3><div id="fin-fund"></div><p class="sub" style="margin-top:8px">Restricted and Zakat money can only be spent on its own project.</p></div>
-      </div>
-      <div class="card"><div class="row sb"><h3>${ic('coins')}Projects</h3><a class="small" href="#/fin-projects">All projects</a></div><div class="pgrid">${d.projects.filter(p => p.status !== 'Closed').sort((x, y) => Math.abs(y.balance) - Math.abs(x.balance)).slice(0, 9).map(projCard)}</div></div>
-      <div class="grid g2">
-        <div class="card"><h3>${ic('list')}Latest posted entries</h3><div class="list">${d.recent.map(e => html`<div class="list-i" data-v="${e.id}"><div class="t"><b>${e.desc}</b><small>${e.id} · ${A.nice(e.date)} · ${e.project || e.from + ' → ' + e.to}</small></div><b class="amt ${e.type === 'Income' ? 'in' : e.type === 'Expense' ? 'out' : ''}">${e.type === 'Expense' ? '−' : e.type === 'Income' ? '+' : ''}${tk(e.amount)}</b></div>`)}</div></div>
-        <div class="card"><h3>${ic('layers')}Boards</h3><table class="t small"><thead><tr><th>Board</th><th class="num">Funds</th>${d.seesAccounts ? html`<th class="num">In accounts</th>` : ''}</tr></thead><tbody>${d.boards.map(x => html`<tr><td>${x.board}</td><td class="num">${tk(x.funds)}</td>${d.seesAccounts ? html`<td class="num">${tk(x.cash)}</td>` : ''}</tr>`)}</tbody></table>
-          ${d.receivable || d.payable ? html`<p class="small" style="margin-top:10px">Others owe The Aura <b>${tk(d.receivable)}</b> · The Aura owes <b>${tk(d.payable)}</b></p>` : ''}
-          ${d.topHeads.length ? html`<h3 style="margin-top:14px">${ic('receipt')}Spending by head, last 3 months</h3><div id="fin-heads"></div>` : ''}</div>
-      </div></div>`);
-    barChart($('#fin-flow'), d.series.map(x => MON(x.m)), [{ name: 'In', values: d.series.map(x => x.income), color: 'var(--s1)' }, { name: 'Out', values: d.series.map(x => x.expense), color: 'var(--s3)' }], { fmt: tkS, label: 'Money in and out by month' });
-    if ($('#fin-acc')) hbars($('#fin-acc'), d.accounts.filter(a => a.balance).sort((x, y) => y.balance - x.balance).map(a => ({ k: a.name + (a.custodian ? ' (' + a.custodian + ')' : ''), v: a.balance })), { fmt: v => tk(v) });
-    hbars($('#fin-fund'), Object.keys(d.fundsBy).filter(k => d.fundsBy[k]).map(k => ({ k: k + ' fund', v: d.fundsBy[k] })), { fmt: v => tk(v) });
-    if ($('#fin-heads')) hbars($('#fin-heads'), d.topHeads.map(h => ({ k: h.head, v: h.amount })), { fmt: v => tk(v) });
-    const sb = $('#fin-board'); if (sb) sb.onchange = () => { S.finBoard = sb.value; PAGES.fin(m); };
+      <section class="card fn-wide"><div class="row sb"><h3>Latest entries</h3>${A.mayOpen('fin-ledger') ? html`<a class="small" href="#/fin-ledger">All entries</a>` : ''}</div><div class="list">${d.recent.slice(0, 6).map(e => html`<div class="list-i" data-v="${e.id}"><div class="t"><b>${e.desc}</b><small>${A.nice(e.date)}, ${e.party || e.project || e.from + ' to ' + e.to}</small></div><b class="amt ${e.type === 'Income' ? 'in' : e.type === 'Expense' ? 'out' : ''}">${e.type === 'Expense' ? '−' : e.type === 'Income' ? '+' : ''}${tk(e.amount)}</b></div>`)}</div></section>
+      ${more.length ? html`<section class="card fn-wide"><h3>More</h3><div class="ct-links">${more.map(x => html`<a href="#/${x[0]}"><b>${x[1]}</b><small>${x[3]}</small></a>`)}</div></section>` : ''}
+      <details class="card fn-wide" id="fin-more"><summary>Charts, funds and projects</summary><div class="stack fn-det">
+        <div><h3>Money in and out, last 12 months</h3><div class="chart" id="fin-flow"></div></div>
+        <div class="grid g2"><div><h3>Whose money it is</h3><div id="fin-fund"></div><p class="sub">Restricted and Zakat money can only be spent on its own project.</p></div>
+          <div>${d.topHeads.length ? html`<h3>Spending, last 3 months</h3><div id="fin-heads"></div>` : ''}</div></div>
+        ${b.limited ? '' : html`<table class="t small"><thead><tr><th>Board</th><th class="num">Funds</th>${d.seesAccounts ? html`<th class="num">In accounts</th>` : ''}</tr></thead><tbody>${d.boards.map(x => html`<tr><td>${x.board}</td><td class="num">${tk(x.funds)}</td>${d.seesAccounts ? html`<td class="num">${tk(x.cash)}</td>` : ''}</tr>`)}</tbody></table>`}
+        ${d.receivable || d.payable ? html`<p>Others owe The Aura <b>${tk(d.receivable)}</b>. The Aura owes <b>${tk(d.payable)}</b>.</p>` : ''}
+        <div class="pgrid">${d.projects.filter(p => p.status !== 'Closed').sort((x, y) => Math.abs(y.balance) - Math.abs(x.balance)).slice(0, 6).map(projCard)}</div></div></details></div>`);
+    const det = $('#fin-more');
+    det.addEventListener('toggle', () => { S.finMore = det.open; if (!det.open || det.dataset.done) return; det.dataset.done = '1';          // drawn when somebody looks
+      barChart($('#fin-flow'), d.series.map(x => MON(x.m)), [{ name: 'In', values: d.series.map(x => x.income), color: 'var(--s1)' }, { name: 'Out', values: d.series.map(x => x.expense), color: 'var(--s3)' }], { fmt: tkS, label: 'Money in and out by month' });
+      hbars($('#fin-fund'), Object.keys(d.fundsBy).filter(k => d.fundsBy[k]).map(k => ({ k: k + ' fund', v: d.fundsBy[k] })), { fmt: v => tk(v) });
+      if ($('#fin-heads')) hbars($('#fin-heads'), d.topHeads.map(h => ({ k: h.head, v: h.amount })), { fmt: v => tk(v) }); });
+    if (S.finMore) det.open = true;
+    const sb = $('#fin-board'); if (sb) sb.onchange = () => { S.finBoard = sb.value; again(); };
     m.onclick = async e => {
       const t = e.target;
-      if (t.closest('[data-new]')) return entryForm({}, () => PAGES.fin(m));
-      if (t.closest('[data-don]')) return donationForm(() => PAGES.fin(m));
-      if (t.closest('[data-req]')) return requestForm({}, () => PAGES.fin(m));
-      const sg = t.closest('[data-sign]'); if (sg) { await sign(sg, [sg.dataset.sign], sg.dataset.kind); return PAGES.fin(m); }
+      if (t.closest('[data-in]')) return entryForm({ type: 'Income' }, again);
+      if (t.closest('[data-out]')) return entryForm({ type: 'Expense' }, again);
+      if (t.closest('[data-move]')) return entryForm({ type: 'Account Transfer' }, again);
+      if (t.closest('[data-req]')) return requestForm({}, again);
+      const sg = t.closest('[data-sign]'); if (sg) { await sign(sg, [sg.dataset.sign], sg.dataset.kind); return again(); }
       if (t.closest('[data-signall]')) { const ap = d.waiting.filter(w => w.status === 'Pending').map(w => w.id), vf = d.waiting.filter(w => w.status !== 'Pending').map(w => w.id);
         if (!await confirmBox('Sign all', 'Approve ' + ap.length + ' and verify ' + vf.length + ' entries? Open them first if you have not checked the proof.', 'Sign all')) return;
-        if (ap.length) await run(null, 'finApprove', ap).catch(() => {}); if (vf.length) await run(null, 'finVerify', vf).catch(() => {}); return PAGES.fin(m); }
+        if (ap.length) await run(null, 'finApprove', ap).catch(() => {}); if (vf.length) await run(null, 'finVerify', vf).catch(() => {}); return again(); }
       const pc = t.closest('[data-proj]'); if (pc) return go(projUrl(pc.dataset.proj));
-      const vv = t.closest('[data-v]'); if (vv) return voucher(vv.dataset.v, () => PAGES.fin(m));
+      const vv = t.closest('[data-v]'); if (vv) return voucher(vv.dataset.v, again);
     };
   };
   const projCard = p => html`<button class="pcard" data-proj="${p.name}"><div class="row sb"><b>${p.name}</b>${pill(p.fund)}</div>
     <div class="pbal ${p.balance < 0 ? 'neg' : ''}">${tk(p.balance)}</div><div class="small muted">${tk(p.income)} in · ${tk(p.expense)} out${p.pending ? ' · ' + p.pending + ' waiting' : ''}</div>
     ${p.budget ? html`<div class="meter"><i style="width:${Math.min(100, p.used || 0)}%" class="${(p.used || 0) > 100 ? 'over' : (p.used || 0) > 80 ? 'near' : ''}"></i></div><div class="small muted">${p.used || 0}% of ${tk(p.budget)} budget used</div>` : html`<div class="small muted">No budget set</div>`}</button>`;
 
+  A.finVoucher = (id, after) => voucher(id, after);
   async function sign(btn, ids, kind) { try { await run(btn, kind === 'approve' ? 'finApprove' : 'finVerify', ids); fresh(); } catch (e) {} }
 
   /* ================================================================ voucher drawer and PDF */
@@ -145,18 +156,20 @@
     let b; try { b = await FB(); } catch (e) { toast(e.message, 'bad'); return; }
     pre = pre || {}; let type = pre.type || 'Expense';
     const edit = !!pre.editId, act = b.projects.filter(p => p.status !== 'Closed');
-    const el = modal(edit ? 'Change ' + pre.editId : 'New entry', 'It waits for the Finance Executive to approve. Expenses are then verified.', html`
-      ${edit ? '' : html`<div class="seg" id="e-type">${['Income', 'Expense', 'Account Transfer', 'Fund Transfer'].map(t => html`<button type="button" data-t="${t}" class="${t === type ? 'on' : ''}">${TYPE_LABEL[t]}</button>`)}</div>`}
-      <div class="fgrid" style="margin-top:12px">${lab('Date', inp('e-date', pre.date || today(), { type: 'date' }))}${lab('Amount (৳)', inp('e-amt', pre.amount, { type: 'number' }))}
+    const last = k => { try { return localStorage.getItem('aura_fin_' + k) || ''; } catch (e) { return ''; } }, act1 = act.length === 1 ? act[0].name : act.some(p => p.name === 'EB General Fund') ? 'EB General Fund' : '';
+    const quick = !!pre.type && !edit && !pre.reqId, title = { 'Income': 'Money came in', 'Expense': 'Money went out', 'Account Transfer': 'Move money' };
+    const pick = type.indexOf('Transfer') > 0 ? ['Account Transfer', 'Fund Transfer'] : ['Income', 'Expense', 'Account Transfer', 'Fund Transfer'];
+    const el = modal(edit ? 'Change ' + pre.editId : (quick && title[type]) || 'New entry', type === 'Expense' ? 'The Finance Executive approves it, then it is verified.' : 'The Finance Executive approves it.', html`
+      ${edit || (quick && type.indexOf('Transfer') < 0) ? '' : html`<div class="seg" id="e-type">${(quick ? pick : ['Income', 'Expense', 'Account Transfer', 'Fund Transfer']).map(t => html`<button type="button" data-t="${t}" class="${t === type ? 'on' : ''}">${TYPE_LABEL[t]}</button>`)}</div>`}
+      <div class="fgrid" style="margin-top:12px">${lab('Amount (৳)', inp('e-amt', pre.amount, { type: 'number' }))}${lab('Date', inp('e-date', pre.date || today(), { type: 'date' }))}
         <div class="full small muted" id="e-words"></div>
-        ${lab('Project', sel('e-proj', act.map(p => ({ v: p.name, l: p.name + ' · ' + p.fund })), pre.project), false, 'w-proj')}${lab('To project', sel('e-top', act.map(p => p.name), pre.toProject), false, 'w-top')}
-        ${lab('Head', sel('e-head', [], pre.head), false, 'w-head')}${lab('What was it for', inp('e-desc', pre.desc, { ph: 'e.g. Banner printing for SKB event' }), true)}
-        ${lab('From account', sel('e-from', b.allAccounts, pre.from), false, 'w-from')}${lab('To account', sel('e-to', b.allAccounts, pre.to), false, 'w-to')}
-        ${lab('Party (paid to / received from)', inp('e-party', pre.party))}${lab('TrxID / receipt no.', inp('e-trx', pre.trx))}
-        ${lab('Proof link (Drive)', inp('e-proof', pre.proof, { ph: 'https://drive.google.com/…' }), true)}
-        ${lab('Who approved moving restricted money', inp('e-appr', '', { ph: 'e.g. Board meeting, 12 Dec 2026' }), true, 'w-appr')}
-        ${lab('Remarks', inp('e-rem', pre.remarks), true)}</div>`,
-      html`<button class="btn" data-c>Cancel</button><button class="btn pri" data-ok>${edit ? 'Save changes' : 'Save for approval'}</button>`, true);
+        ${lab('What was it for', inp('e-desc', pre.desc, { ph: 'e.g. Banner printing for SKB event' }), true)}
+        ${lab('Head', sel('e-head', [], pre.head), false, 'w-head')}${lab('Project', sel('e-proj', act.map(p => ({ v: p.name, l: p.name })), pre.project || act1), false, 'w-proj')}${lab('To project', sel('e-top', act.map(p => p.name), pre.toProject), false, 'w-top')}
+        ${lab('Paid from', sel('e-from', b.allAccounts, pre.from || last('from')), false, 'w-from')}${lab('Received in', sel('e-to', b.allAccounts, pre.to || last('to')), false, 'w-to')}
+        ${lab('TrxID / receipt no.', inp('e-trx', pre.trx))}
+        ${lab('Who approved moving restricted money', inp('e-appr', '', { ph: 'e.g. Board meeting, 12 Dec 2026' }), true, 'w-appr')}</div>
+      <details class="fn-opt" ${edit || pre.proof || pre.party || pre.reqId ? raw('open') : ''}><summary>Add person, proof or a note</summary><div class="fgrid">${lab('Paid to / received from', inp('e-party', pre.party))}${lab('Proof link (Drive)', inp('e-proof', pre.proof, { ph: 'https://drive.google.com/…' }))}${lab('Note', inp('e-rem', pre.remarks), true)}</div></details>`,
+      html`<button class="btn" data-c>Cancel</button><button class="btn pri" data-ok>${edit ? 'Save changes' : 'Save'}</button>`, true);
     const show = (id, on) => { const x = document.getElementById(id); if (x) x.style.display = on ? '' : 'none'; };
     const layout = () => {
       $$('#e-type [data-t]', el).forEach(x => x.classList.toggle('on', x.dataset.t === type));
@@ -174,7 +187,7 @@
     el.querySelector('[data-ok]').onclick = async ev => {
       const f = { type: type, date: v('e-date'), amount: v('e-amt'), project: v('e-proj'), toProject: v('e-top'), head: v('e-head'), desc: v('e-desc'), from: v('e-from'), to: v('e-to'),
         party: v('e-party'), trx: v('e-trx'), proof: v('e-proof'), approval: v('e-appr'), remarks: v('e-rem') };
-      try { if (pre.reqId) await run(ev.currentTarget, 'finReqAccept', pre.reqId, f); else if (edit) await run(ev.currentTarget, 'finEdit', pre.editId, f); else await run(ev.currentTarget, 'finEntry', f); fresh(); closeLayer(); after && after(); } catch (x) {}
+      try { if (pre.reqId) await run(ev.currentTarget, 'finReqAccept', pre.reqId, f); else if (edit) await run(ev.currentTarget, 'finEdit', pre.editId, f); else { await run(ev.currentTarget, 'finEntry', f); try { if (f.from) localStorage.setItem('aura_fin_from', f.from); if (f.to) localStorage.setItem('aura_fin_to', f.to); } catch (x) {} } fresh(); closeLayer(); after && after(); } catch (x) {}
     };
     if (pre.reqId) { const sf = $('#e-from'), st = $('#e-to'); [sf, st].forEach(s => { const o = document.createElement('option'); o.value = '__person__'; o.textContent = 'Cash – ' + pre.personName + ' (make this account)'; s.appendChild(o); }); if (pre.personAcc) (type === 'Expense' ? sf : st).value = '__person__'; }
   }

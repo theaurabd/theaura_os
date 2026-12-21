@@ -663,3 +663,25 @@ button.em-chk[data-go]:not([data-go=""]) { cursor: pointer; text-decoration: und
   .gt-p { grid-template-columns: minmax(0, 1fr); } .gt-w { display: flex; gap: 4px 10px; flex-wrap: wrap; align-items: baseline; padding-left: 51px; } .gt-b { justify-content: flex-start; padding-left: 51px; } .gt-b .btn, .gt-a .btn { min-height: 40px; }
   .gt-m, .gt-top { align-items: flex-start; } .gt-mt { flex-basis: 100%; } .gt-n { text-align: left; } .gt-2 { grid-template-columns: minmax(0, 1fr); } .gt-add { flex-wrap: wrap; } .gt-add .input { flex-basis: 100%; } .gt-dt { flex-direction: column; } .gt-f .ct-seg { flex-direction: column; } .gt-f .ct-seg button { border-left: 0; min-height: 42px; } .gt-f .ct-seg button + button { border-top: 1px solid var(--line-2); } .gt-num { flex-wrap: wrap; }
 }
+
+/* ---------- Finance, first page */
+.fn { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; } .fn-wide { grid-column: 1 / -1; }
+.fn-col { display: grid; gap: 14px; min-width: 0; } .fn-now .row.sb { min-height: 34px; } .fn-l { color: var(--ink-2); font-weight: 600; } .fn-now select.input { width: auto; padding-block: 5px; }
+.fn-big { font-size: clamp(32px, 5vw, 46px); font-weight: 800; letter-spacing: -.02em; line-height: 1.15; font-variant-numeric: tabular-nums; margin: 2px 0 12px; }
+.fn-io { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; border-top: 1px solid var(--line); padding-top: 12px; } .fn-io small { display: block; color: var(--ink-3); } .fn-io b { font-size: 19px; font-variant-numeric: tabular-nums; }
+.fn-act { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; } .fn-act:empty { display: none; } .fn-none { color: var(--ink-2); margin: 8px 0 2px; }
+.fn a.list-i { color: inherit; text-decoration: none; } .fn a.list-i svg { color: var(--ink-3); } .fn .list-i[data-v] { cursor: pointer; }
+.fn summary, .fn-opt summary, .fe-g summary { cursor: pointer; font-weight: 700; } .fn-det { margin-top: 14px; } .fn-opt { margin-top: 14px; } .fn-opt > :not(summary) { margin-top: 10px; }
+/* ---------- Fees */
+.fe-sum { margin: 0; font-size: 16px; } .fe-check { border-color: var(--warn); } .fe-check .list-i, .fe-p { flex-wrap: wrap; } .fe-check .t { flex: 1 1 320px; } .fe-check .t small { display: block; }
+.fe-b { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; } .fe-tabs { margin-bottom: 14px; } .fe-top { margin-bottom: 10px; } .fe-top .input { width: 200px; }
+.fe-p .t { flex: 1 1 220px; } .fe-m { display: flex; gap: 3px; } .fe-m i, .fe-key i { font-style: normal; font-size: 11px; font-weight: 700; width: 22px; height: 22px; border-radius: 5px; display: grid; place-items: center; background: var(--mute-bg); color: var(--ink-3); }
+.fe-m .p, .fe-key .p { background: var(--brand); color: var(--brand-ink, #fff); } .fe-m .d, .fe-key .d { background: transparent; color: var(--bad); box-shadow: inset 0 0 0 2px var(--bad); } .fe-m .x { background: transparent; color: transparent; }
+.fe-key { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; } .fe-key i { width: 13px; height: 13px; border-radius: 4px; } .fe-key i + i, .fe-key i:not(:first-child) { margin-left: 8px; } .fe-p .fe-b { min-width: 190px; }
+.fe-p .warn-t { color: var(--bad); }
+.fe-g { border-top: 1px solid var(--line); padding: 12px 0; } .fe-g:first-child { border-top: 0; } .fe-g summary { display: flex; gap: 12px; align-items: baseline; } .fe-g summary::before { content: '+'; color: var(--ink-3); width: 10px; } .fe-g[open] summary::before { content: '–'; } .fe-g summary::-webkit-details-marker { display: none; }
+.fe-g summary span { color: var(--ink-3); font-weight: 500; } .fe-g summary .amt { margin-left: auto; } .fe-g .list { margin-top: 6px; } .fe-t { border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; padding: 0; } .fe-chk { display: flex; gap: 8px; align-items: center; }
+@media (max-width: 760px) {
+  .fn { grid-template-columns: minmax(0, 1fr); } .fn-act .btn { flex: 1 1 140px; justify-content: center; min-height: 44px; } .fe-top .row, .fe-top .input { width: 100%; } .fe-top .row .btn { flex: 1; justify-content: center; }
+  .fe-tabs { display: flex; } .fe-tabs button { flex: 1 1 auto; } .fe-m { order: 3; flex-basis: 100%; } .fe-m i { flex: 1; width: auto; } .fe-p .t { flex-basis: 100%; } .fe-p .fe-b { order: 4; min-width: 0; flex-basis: 100%; } .fe-b .btn { min-height: 40px; }
+}
