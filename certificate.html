@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<title>Certificate check, The Aura</title><link rel="icon" href="portal/favicon.png">
+<style>
+:root{--bg:#F2F6F4;--card:#fff;--line:#E2EAE6;--line2:#CCD9D2;--ink:#11241C;--ink2:#44574F;--brand:#0D6B4F;--bad:#B4232F}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 Manrope,"Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg)}main{max-width:760px;margin:0 auto;padding:18px 16px 60px}
+.top img{height:36px;background:#fff;border-radius:8px;padding:4px 7px}h1{font-size:26px;line-height:1.2;letter-spacing:-.6px;margin:18px 0 8px}p{margin:0 0 10px;color:var(--ink2)}
+form{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}input{flex:1;min-width:210px;font:inherit;min-height:48px;padding:10px 13px;border:1px solid var(--line2);border-radius:10px;background:#fff;color:var(--ink);text-transform:uppercase}input::placeholder{text-transform:none}
+.btn{font:inherit;font-weight:700;min-height:48px;padding:11px 20px;border-radius:12px;border:1px solid var(--line2);background:var(--card);color:var(--ink);cursor:pointer}.btn.main{background:var(--brand);border-color:var(--brand);color:#fff}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:16px 0}.st{font-size:20px;font-weight:750;color:var(--brand)}.st.no{color:var(--bad)}dl{display:grid;grid-template-columns:120px 1fr;gap:6px 12px;margin:12px 0 0}dt{color:var(--ink2)}dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+canvas{width:100%;height:auto;border-radius:10px;border:1px solid var(--line);display:block}.go{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}button:focus-visible,input:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+</style></head><body><main><div class="top"><img src="logo-zero-background.png" alt="The Aura"></div>
+<h1>Is this certificate real?</h1><p>Write the number from the certificate, or scan its QR. <span lang="bn">সার্টিফিকেটের নম্বর লিখুন, বা QR স্ক্যান করুন।</span></p>
+<form><input name="c" aria-label="Number of the certificate" placeholder="TA-26-7KX9-QP4M" autocomplete="off" maxlength="200"><button class="btn main">Check</button></form><div id="o" role="status"></div></main>
+<script src="portal/qr.js?v=486e318b"></script><script src="portal/cert-draw.js?v=3d0d6d54"></script>
+<script>
+(function () { 'use strict';
+var API = 'https://script.google.com/macros/s/AKfycbygxkwwy3nih-OsvV3T59MMqlxWS_w4a3yO8r45497Z6pfMokvGoCLzUNAMBuAXtdTB/exec', o = document.getElementById('o'), f = document.querySelector('form'), q = new URLSearchParams(location.search).get('c') || '';
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && window.AURA_TEST_API) API = window.AURA_TEST_API;
+function esc(s) { return String(s || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+var SAY = { VALID: 'Valid', EXPIRED: 'Real, but its time is over', REVOKED: 'Not valid any more', NOT_FOUND: 'The Aura did not issue this number', INVALID: 'This is not a number of The Aura' };
+function ask(fn, id) { return fetch(API, { method: 'POST', body: JSON.stringify({ t: '', fn: fn, args: [id] }), redirect: 'follow', credentials: 'omit' }).then(function (r) { return r.json(); }).then(function (d) { if (!d.ok) throw new Error(d.error); return d.data; }); }
+function badge(b, c) {
+  var was = 'Save as digital badge'; b.disabled = true; b.textContent = 'One moment'; Promise.all([ask('certBadge', c.id), AuraCert.image('logo-zero-background.png').catch(function () { return null; })]).then(function (r) { AuraCert.save(new Blob([AuraCert.bake(AuraCert.pngOf(AuraCert.badge(c, r[1])), r[0].jws)], { type: 'image/png' }), 'Aura badge ' + c.id + '.png'); b.textContent = was; }).catch(function (e) { b.textContent = /fetch|network/i.test(e.message) ? 'No connection. Try again' : e.message; }).then(function () { b.disabled = false; }); }
+function check(id) {
+  if (!id) return; o.innerHTML = '<p>One moment.</p>'; ask('certShow', id).then(function (c) { var ok = c.result === 'VALID' || c.result === 'EXPIRED';
+    var L = [['For', c.name], ['Certificate', c.type], ['Of', c.program], ['Role', c.role], ['Issued', c.issueDate], ['Valid until', c.validUntil], ['Number', c.id], ['Reason', c.revokeReason]].filter(function (x) { return x[1]; });
+    o.innerHTML = '<div class="box"><div class="st' + (ok ? '' : ' no') + '">' + SAY[c.result] + '</div>' + (c.name ? '<dl>' + L.map(function (x) { return '<dt>' + x[0] + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('') + '</dl>' : '<p>Look at the number once more. It has the form TA-26-7KX9-QP4M.</p>') + '</div>' + (c.design ? '<canvas></canvas>' : '') + (c.design || c.badge ? '<div class="go">' + (c.design ? '<button class="btn main" data-s>Save as PDF</button><button class="btn" data-l>Copy the link</button>' : '') + (c.badge ? '<button class="btn" data-b>Save as digital badge</button>' : '') + '</div>' : '') + (c.badge ? '<p style="margin-top:10px">The digital badge is a picture with the signed record inside. Upload it to any profile or wallet that takes Open Badges 3.0. Whoever wants to be sure opens this page: only this page is the proof. <span lang="bn">ডিজিটাল ব্যাজ একটি ছবি, যার ভেতরে স্বাক্ষরিত তথ্য থাকে।</span></p>' : ''); if (c.badge) o.querySelector('[data-b]').onclick = function (e) { badge(e.target, c); };
+    if (!c.design) return; var cv = o.querySelector('canvas'); return AuraCert.image(c.design.image).then(function (i) { c.design.img = i; return AuraCert.draw(cv, c.design, c); }).then(function () { o.querySelector('[data-s]').onclick = function () { AuraCert.save(AuraCert.pdf([AuraCert.bytes(cv)]), 'Aura certificate ' + c.id + '.pdf'); }; o.querySelector('[data-l]').onclick = function (e) { var b = e.target; navigator.clipboard.writeText(c.url || location.href).then(function () { b.textContent = 'Copied'; }); }; });
+  }).catch(function (e) { o.innerHTML = '<div class="box"><div class="st no">' + esc(/fetch|network/i.test(e.message) ? 'No connection. Please try again.' : e.message) + '</div></div>'; }); }
+f.onsubmit = function (e) { e.preventDefault(); check(f.c.value.trim()); }; if (q) { f.c.value = q; check(q); }
+})();
+</script></body></html>

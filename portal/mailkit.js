@@ -1,4 +1,4 @@
-/* Made by tests/build-mailkit.js from aura-os/Aura_OS.gs. Do not edit: change Aura_OS.gs and run the script again. */
+/* Made by tests/build-mailkit.js from aura-os/Aura_08_Email_Design.gs. Do not edit: change that file and run the script again. */
 window.AuraMailKit = function (settings) {
   'use strict';
   const setting_ = k => { const v = settings[k]; return v === undefined || v === null ? '' : v; };

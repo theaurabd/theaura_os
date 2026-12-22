@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<title>Emails from The Aura</title><link rel="icon" href="portal/favicon.png">
+<style>
+:root{color-scheme:light;--bg:#F2F6F4;--card:#fff;--soft:#F7FAF8;--line:#E2EAE6;--line2:#CCD9D2;--ink:#11241C;--ink2:#44574F;--ink3:#63766E;--brand:#0D6B4F;--brandink:#fff;--bsoft:#E5F2EB;--warn:#8A5E04;--warnbg:#FCF0D2;--bad:#B4232F;--badbg:#FBE3E5}
+:root[data-aura="dark"]{color-scheme:dark;--bg:#0B1411;--card:#121E19;--soft:#17251F;--line:#22342C;--line2:#35503F;--ink:#E5EFEA;--ink2:#A9BBB3;--ink3:#8FA39A;--brand:#2BB585;--brandink:#04140E;--bsoft:#143128;--warn:#E4B44B;--warnbg:#2E2611;--bad:#F07A84;--badbg:#351A1D}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 Manrope,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+main{max-width:600px;margin:0 auto;padding:18px 16px 60px}.top{display:flex;justify-content:space-between;align-items:center;min-height:44px;margin-bottom:14px}.top img{height:28px;background:#fff;border-radius:8px;padding:4px 7px}
+h1{font-size:26px;line-height:1.2;letter-spacing:-.6px;margin:0 0 8px}h2{font-size:19px;margin:26px 0 4px}p{margin:0 0 10px}.mute{color:var(--ink2);font-size:14.500px}
+.who{background:var(--bsoft);border-radius:12px;padding:11px 14px;margin:14px 0;font-weight:600}.q{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}.q.no{border-color:var(--bad)}
+.q>label:not(.op),.q>.lab{display:block;font-weight:700;margin-bottom:9px}.q>label em,.lab em{font-style:normal;font-weight:500;color:var(--ink3);font-size:13px}.q small{display:block;color:var(--ink2);margin:-5px 0 9px}
+input,textarea,select{width:100%;font:inherit;color:var(--ink);background:var(--soft);border:1px solid var(--line2);border-radius:10px;padding:11px 12px;min-height:48px}textarea{min-height:104px;resize:vertical}
+.op{display:flex;align-items:center;gap:11px;min-height:46px;padding:8px 12px;border:1px solid var(--line2);border-radius:10px;margin-bottom:7px;cursor:pointer}.op input{width:20px;min-height:20px;height:20px;flex:none;accent-color:var(--brand);margin:0}.op:has(input:checked){border-color:var(--brand);background:var(--bsoft);font-weight:600}
+.sc{display:flex;gap:6px}.sc button{flex:1;min-width:0;padding:0;min-height:48px;border:1px solid var(--line2);border-radius:10px;background:var(--soft);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}.sc button[aria-pressed=true]{background:var(--brand);color:var(--brandink);border-color:var(--brand)}.ends{display:flex;justify-content:space-between;font-size:12.500px;color:var(--ink3);margin-top:5px}
+.btn{font:inherit;font-weight:700;min-height:48px;padding:11px 20px;border-radius:12px;border:1px solid var(--line2);background:var(--card);color:var(--ink);cursor:pointer}.btn.main{background:var(--brand);border-color:var(--brand);color:var(--brandink)}.btn:disabled{opacity:.6}.go{display:flex;gap:10px;margin-top:18px}.go .main{flex:1}
+.msg{border-radius:12px;padding:12px 14px;margin:14px 0;background:var(--badbg);color:var(--bad);font-weight:600}.msg.w{background:var(--warnbg);color:var(--warn)}.prog{height:5px;border-radius:9px;background:var(--line);margin:14px 0;overflow:hidden}.prog i{display:block;height:100%;background:var(--brand)}
+.tick{text-align:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin:16px 0}.tick b{display:block;font-size:22px;letter-spacing:2px;margin-top:10px}.trap{position:absolute;left:-9999px}.two{display:flex;gap:9px}.two>*{flex:1;min-width:0}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,.op:focus-within{outline:3px solid var(--brand);outline-offset:2px}
+</style>
+</head><body><main><div class="top"><img src="logo-zero-background.png" alt="The Aura"></div>
+<h1>May The Aura write to you?</h1><p>Events, volunteer calls and new rounds. A few emails a year. You can change this any day with the same link.</p>
+<p lang="bn">The Aura কি আপনাকে নতুন ইভেন্ট, স্বেচ্ছাসেবার ডাক আর নতুন ব্যাচের খবর ইমেইলে জানাতে পারে? একই লিংকে যেকোনো দিন বদলানো যায়।</p>
+<div class="go"><button class="btn" data-a="No">No, stop · না, বন্ধ</button><button class="btn main" data-a="Yes">Yes · হ্যাঁ</button></div><div id="m" role="status"></div></main>
+<script>
+(function () { 'use strict';
+var API = 'https://script.google.com/macros/s/AKfycbygxkwwy3nih-OsvV3T59MMqlxWS_w4a3yO8r45497Z6pfMokvGoCLzUNAMBuAXtdTB/exec', P = new URLSearchParams(location.search).get('p') || '', m = document.getElementById('m'), B = document.querySelectorAll('[data-a]');
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && window.AURA_TEST_API) API = window.AURA_TEST_API;
+function say(t, bad) { m.className = t ? 'msg' + (bad ? '' : ' w') : ''; m.textContent = t; }
+B.forEach(function (b) { b.onclick = function () { var a = b.dataset.a; B.forEach(function (x) { x.disabled = true; }); say('One moment.');
+  fetch(API, { method: 'POST', body: JSON.stringify({ t: '', fn: 'newsAnswer', args: [P, a] }), redirect: 'follow', credentials: 'omit' }).then(function (r) { return r.json(); }).then(function (d) { if (!d.ok) throw new Error(d.error); say(a === 'Yes' ? 'Thank you. We will write when there is something new. ধন্যবাদ।' : 'We will not write to you again. আর ইমেইল যাবে না।'); }).catch(function (e) { say(e instanceof TypeError || e instanceof SyntaxError ? 'No connection right now. Please try again.' : e.message, true); }).then(function () { B.forEach(function (x) { x.disabled = false; }); }); }; });
+})();
+</script></body></html>

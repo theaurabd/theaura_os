@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F2F6F4">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<title>The Aura</title>
+<link rel="icon" href="portal/favicon.png"><link rel="apple-touch-icon" href="portal/apple-touch-icon.png">
+<link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link id="webfont" rel="stylesheet" media="print" href="https://fonts.googleapis.com/css2?family=Anton&family=Manrope:wght@400..800&display=swap">
+<style>
+:root{color-scheme:light;--bg:#F2F6F4;--card:#fff;--soft:#F7FAF8;--line:#E2EAE6;--line2:#CCD9D2;--ink:#11241C;--ink2:#44574F;--ink3:#63766E;
+--brand:#0D6B4F;--brandink:#fff;--bsoft:#E5F2EB;--hero:#0D6B4F;--sky:#1EBBE9;--red:#EE2943;--navy:#284B5A;--gold:#D3A129;
+--good:#1B7F4E;--goodbg:#E2F4EA;--warn:#8A5E04;--warnbg:#FCF0D2;--bad:#B4232F;--badbg:#FBE3E5;
+--font:Manrope,"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;--poster:Anton,Impact,"Arial Narrow Bold",sans-serif}
+:root[data-aura="dark"]{color-scheme:dark;--bg:#0B1411;--card:#121E19;--soft:#17251F;--line:#22342C;--line2:#35503F;--ink:#E5EFEA;--ink2:#A9BBB3;--ink3:#8FA39A;
+--brand:#2BB585;--brandink:#04140E;--bsoft:#143128;--hero:#0B4A38;--good:#4CC98A;--goodbg:#13301F;--warn:#E4B44B;--warnbg:#2E2611;--bad:#F07A84;--badbg:#351A1D}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{font:15px/1.5 var(--font);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--brand)}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+main{max-width:680px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
+.btn{border:1px solid var(--line2);background:var(--card);border-radius:11px;padding:11px 18px;min-height:46px;font-weight:700;cursor:pointer;color:var(--ink)}
+.btn.main{background:var(--brand);border-color:var(--brand);color:var(--brandink)}.btn.wide{width:100%}.btn:disabled{opacity:.6;cursor:wait}
+label{display:block;font-weight:650;font-size:14px;margin:14px 0 6px}label em{font-style:normal;font-weight:400;color:var(--ink2)}
+input,select,textarea{width:100%;padding:12px;border:1px solid var(--line2);border-radius:11px;background:var(--card);font-size:16px}
+.msg{margin:12px 0 0;padding:11px 14px;border-radius:11px;font-size:14.5px}.msg:empty{display:none}.msg.ok{background:var(--goodbg);color:var(--good)}.msg.err{background:var(--badbg);color:var(--bad)}.msg.wait{background:var(--soft);color:var(--ink2)}
+.sk{background:linear-gradient(90deg,var(--line),var(--soft),var(--line));background-size:200% 100%;animation:sh 1.3s linear infinite;border-radius:14px;height:74px;margin-bottom:12px}@keyframes sh{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+main{padding-bottom:40px;max-width:640px}
+.rule summary{cursor:pointer;font-weight:700;font-size:16px;padding:14px 0;min-height:46px}.rule{border-bottom:1px solid var(--line)}.rule:last-of-type{border:0}.rule .t{white-space:pre-line;overflow-wrap:anywhere;line-height:1.65;color:var(--ink);font-size:15.5px;margin:0 0 14px}.st{font-weight:600;font-size:13.5px;margin-left:8px}.st.new{color:var(--warn)}.st.ok{color:var(--good)}fieldset{border:0;padding:0;margin:0 0 20px}legend{font-weight:750;font-size:17px;padding:0;margin:0 0 6px}.c{display:flex;gap:12px;align-items:flex-start;padding:12px;margin:0 0 8px;border:1px solid var(--line2);border-radius:11px;cursor:pointer;font-weight:400}.c input{width:21px;height:21px;margin:1px 0 0;flex:none;accent-color:var(--brand)}.c b{display:block}.c span{color:var(--ink2);font-size:14px;white-space:pre-line;overflow-wrap:anywhere}.c:has(input:checked){border-color:var(--brand);background:var(--bsoft)}
+.tick{display:flex;gap:11px;align-items:center;min-height:46px;margin:0;font-weight:600;font-size:15.5px;border-bottom:1px solid var(--line)}.tick input{width:21px;height:21px;margin:0;flex:none;accent-color:var(--brand)}.q{border-top:1px solid var(--line);padding:16px 0}.q:first-of-type{border:0;padding-top:4px}.q b{font-size:16px}.q p{margin:4px 0 10px;white-space:pre-line;overflow-wrap:anywhere}.list{list-style:none;margin:0;padding:0}.list li{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14.5px}.list li:last-child{border:0}.list span:last-child{color:var(--ink2);white-space:nowrap}
+.logo{display:inline-block;background:#fff;border-radius:10px;padding:6px 9px;line-height:0;margin:0 0 14px}.logo img{height:30px;width:auto}
+.ev{position:relative;background:var(--hero);color:#fff;padding:32px 28px 28px;margin:0 0 20px}
+.ev i{position:absolute;width:26px;height:26px;border:5px solid}.ev i:nth-child(1){left:9px;top:9px;border-color:var(--sky);border-right:0;border-bottom:0}.ev i:nth-child(2){right:9px;top:9px;border-color:#fff;border-left:0;border-bottom:0}.ev i:nth-child(3){left:9px;bottom:9px;border-color:var(--gold);border-right:0;border-top:0}.ev i:nth-child(4){right:9px;bottom:9px;border-color:var(--red);border-left:0;border-top:0}
+.ev h1{font:400 clamp(30px,9.5vw,48px)/1.1 var(--poster);text-transform:uppercase;margin:0 0 14px;overflow-wrap:anywhere}
+.ev dl{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:0;font-size:15.5px}.ev dt{opacity:.8}.ev dd{margin:0;font-weight:650;overflow-wrap:anywhere}
+.about{white-space:pre-line;margin:0 0 20px;max-width:60ch;overflow-wrap:anywhere}
+h2{font-size:18px;margin:0 0 4px;letter-spacing:-.2px}.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:0 0 16px}.panel p{margin:0 0 12px;color:var(--ink2);font-size:14.5px}
+.panel .btn.main{width:100%;margin-top:18px}.pick{display:flex;gap:8px}.pick .btn{flex:1;padding:11px 8px}.pick .btn[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:var(--brandink)}
+.web{position:absolute;left:-9999px;height:1px;overflow:hidden}
+</style></head><body>
+<script>try{if(localStorage.getItem('aura_theme')==='dark'){document.documentElement.setAttribute('data-aura','dark');document.querySelector('meta[name=theme-color]').content='#0B1411'}}catch(e){}</script>
+<main id="main"><noscript><p>Please turn on JavaScript to see this page.</p></noscript></main>
+<script>
+(function () {
+'use strict';
+/* ===== SETUP: the same Web app URL as in index.html ===== */
+var API = 'https://script.google.com/macros/s/AKfycbygxkwwy3nih-OsvV3T59MMqlxWS_w4a3yO8r45497Z6pfMokvGoCLzUNAMBuAXtdTB/exec';
+/* ======================================================== */
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && window.AURA_TEST_API) API = window.AURA_TEST_API;
+var main = document.getElementById('main'), E = null, DONE = {}, KEY = memberKey();
+function $(s) { return document.querySelector(s); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function dayText(d) { var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(d || ''); if (!m) return String(d || ''); var x = new Date(Date.UTC(+m[1], m[2] - 1, +m[3])); return 'Sunday Monday Tuesday Wednesday Thursday Friday Saturday'.split(' ')[x.getUTCDay()] + ', ' + +m[3] + ' ' + 'January February March April May June July August September October November December'.split(' ')[m[2] - 1] + ' ' + m[1]; }
+function memberKey() { try { return (JSON.parse(localStorage.getItem('aura_mp') || 'null') || {}).k || ''; } catch (e) { return ''; } }
+function read(p) { return p.then(function (r) { return r.text(); }).then(function (x) { var j; try { j = JSON.parse(x); } catch (e) { throw new Error('The Aura server is busy right now. Please try again.'); } if (!j || !j.ok) throw new Error((j && j.error) || 'Something went wrong. Please try again.'); return j.data; }, function () { throw new Error('Could not connect to The Aura. Check your internet.'); }); }
+/* What people write travels in the body of the request, never in the address. */
+function post(fn, args) { return read(fetch(API, { method: 'POST', body: JSON.stringify({ t: '', fn: 'myPost', args: [fn, args] }), credentials: 'omit', redirect: 'follow' })); }
+function logo() { return '<div class="logo"><img src="logo-zero-background.png" alt="The Aura" width="120" height="30"></div>'; }
+function trouble(t) { main.innerHTML = logo() + '<section class="panel"><h2>This page could not be opened</h2><p>' + esc(t) + '</p><button class="btn main" id="again">Try again</button></section>'; $('#again').onclick = load; }
+function load() {
+  main.innerHTML = logo() + '<div class="sk" style="height:150px;border-radius:0"></div><div class="sk"></div><div class="sk"></div>';
+  if (!KEY) { main.innerHTML = logo() + '<section class="panel"><h2>Open your member page first</h2><p>This page knows you from your member page. Open that once on this phone with your personal link, then come back.</p><a class="btn main" style="display:block;text-align:center;text-decoration:none" href="./">Open my member page</a></section>'; return; }
+  post('mpHouse', [KEY]).then(function (d) { E = d; draw(); }).catch(function (e) { trouble(e.message); });
+}
+function draw() {
+  document.title = 'Rules and votes · The Aura';
+  var h = logo() + '<section class="ev"><i></i><i></i><i></i><i></i><h1>Rules and votes</h1><dl><dt>Member</dt><dd>' + esc(E.name) + '</dd></dl></section>';
+  E.elections.forEach(function (e) { h += election(e); });
+  h += '<section class="panel"><h2>Rules of The Aura</h2><p id="left">' + leftText() + '</p>' + E.rules.map(function (r) { return '<details class="rule" data-r="' + esc(r.id) + '"><summary>' + esc(r.title) + '<span class="st ' + (r.page ? 'ok">Handbook' : r.read ? 'ok">Read' : 'new">Not read yet') + '</span></summary><p>Version ' + r.v + ', holds since ' + esc(short(r.from)) + '</p>' + (r.change ? '<p class="msg wait" style="margin:0 0 12px"><b>What changed:</b> ' + esc(r.change) + '</p>' : '') + (r.link ? '<p><a href="' + esc(r.link) + '" target="_blank" rel="noopener">Open the document</a></p>' : '') + (r.text ? '<p class="t">' + esc(r.text).replace(/^#{1,4} (.+)$/gm, '<b>$1</b>') + '</p>' : '') + (r.read ? '' : '<button class="btn main" style="margin:0 0 16px" data-read="' + esc(r.id) + '" data-v="' + r.v + '">I have read it</button>') + '<p class="msg" role="status" style="margin-bottom:14px"></p></details>'; }).join('') + '</section>';
+  main.innerHTML = h + '<p style="text-align:center"><a href="./">Back to my page</a></p>';
+}
+function leftText() { var left = E.rules.filter(function (r) { return !r.read; }).length; return !E.rules.length ? 'No rules are here yet.' : left ? 'Please read ' + (left === 1 ? 'the one' : 'the ' + left) + ' without a tick.' : 'You have read all of them. Thank you.'; }
+function election(e) {
+  var h = '<section class="panel" data-e="' + esc(e.id) + '"><h2>' + esc(e.name) + '</h2>';
+  e.mine.forEach(function (n) { h += '<p>You ' + (n.state === 'Withdrawn' ? 'took back your name for ' : n.state === 'Cannot stand' ? 'cannot stand for ' : n.state === 'Stands' ? 'stand for ' : 'want to stand for ') + '<b>' + esc(n.post) + '</b>' + (n.state === 'Waits' ? '. HR checks it.' : '.') + (n.note ? ' ' + esc(n.note) : '') + (n.state !== 'Withdrawn' && n.state !== 'Cannot stand' && (e.state === 'Nominations' || e.state === 'Check') ? ' <button class="btn" style="padding:6px 12px;min-height:36px" data-off="' + esc(n.post) + '">Take it back</button>' : '') + '</p>'; });
+  if (e.state === 'Nominations') h += '<p>Members can stand until ' + esc(dayText(e.nominate)) + '. The voting begins on ' + esc(dayText(e.from)) + '.</p>' + (e.may ? '<form data-form="stand"><label for="po">I want to stand for</label><select id="po"><option value="">Choose a post</option>' + e.posts.map(function (p) { return '<option>' + esc(p) + '</option>'; }).join('') + '</select><label for="wh">What do you want to do for The Aura? <em>Everybody reads this</em></label><textarea id="wh" rows="4" maxlength="600"></textarea><button class="btn main">Send</button></form>' : '');
+  else if (e.state === 'Check') h += '<p>HR checks the names. The voting begins ' + (e.from > today() ? 'on ' + esc(dayText(e.from)) : 'as soon as that is done') + '.</p>';
+  else if (e.state === 'Voting') h += e.voted || DONE[e.id] ? '<p>You have voted. Thank you. The result comes after ' + esc(dayText(e.until)) + '.</p>' : e.voter ? '<p>Until ' + esc(dayText(e.until)) + '. Your vote is secret: it is kept without your name and without the time. It cannot be changed later.</p><form data-form="vote">' + e.ballot.map(function (p, i) { return '<fieldset><legend>' + esc(p.post) + '</legend>' + p.who.map(function (w) { return '<label class="c"><input type="radio" name="p' + i + '" value="' + esc(w.id) + '"><span><b style="color:var(--ink)">' + esc(w.name) + '</b>' + esc(w.why) + '</span></label>'; }).join('') + '<label class="c"><input type="radio" name="p' + i + '" value=""><span><b style="color:var(--ink)">' + esc(e.none) + '</b></span></label></fieldset>'; }).join('') + '<button class="btn main" style="margin-top:0">Put my vote in the box</button></form>' : '<p>The voting is open until ' + esc(dayText(e.until)) + '. You are not on the list of voters. If that is wrong, write to HR.</p>';
+  else if (e.state === 'Count') h += '<p>The voting is over. Two people open the result together.</p>';
+  else if (e.result) h += '<p>' + e.result.voted + ' of ' + e.result.voters + ' members voted.</p><ul class="list">' + e.result.posts.map(function (p) { return '<li><span>' + esc(p.post) + '</span><span><b style="color:var(--ink)">' + esc(p.wins || (p.tie ? 'Same number of votes' : 'Nobody')) + '</b></span></li>'; }).join('') + '</ul>';
+  return h + '<p class="msg" role="status"></p></section>';
+}
+function again(m, ok) { post('mpHouse', [KEY]).then(function (d) { E = d; draw(); if (m) { var b = $('[data-e="' + m + '"] .msg'); if (b) say(b, 'ok', ok); } }).catch(function () {}); }
+main.addEventListener('submit', function (ev) { var f = ev.target.closest('[data-form]'); if (!f) return; ev.preventDefault(); var s = f.closest('[data-e]'), id = s.getAttribute('data-e'), m = s.querySelector('.msg:last-child'), b = f.querySelector('.main'), e = E.elections.filter(function (x) { return x.id === id; })[0];
+  if (f.getAttribute('data-form') === 'stand') { say(m, 'wait', 'Sending…'); b.disabled = true; post('mpStand', [KEY, id, $('#po').value, $('#wh').value]).then(function (r) { again(id, r.msg); }).catch(function (x) { say(m, 'err', x.message); b.disabled = false; }); return; }
+  var pick = {}, miss = ''; e.ballot.forEach(function (p, i) { var c = f.querySelector('input[name=p' + i + ']:checked'); if (!c && !miss) miss = p.post; if (c) pick[p.post] = c.value; }); if (miss) return say(m, 'err', 'Please choose for ' + miss + '.');
+  if (!b.getAttribute('data-sure')) { b.setAttribute('data-sure', '1'); b.textContent = 'Yes, this is my vote'; return say(m, 'wait', 'Look at your choice once more. It cannot be changed later.'); }
+  b.disabled = true; say(m, 'wait', 'Sending…'); post('mpVote', [KEY, id, pick]).then(function (r) { DONE[id] = 1; again(id, r.msg); }).catch(function (x) { say(m, 'err', x.message); b.disabled = false; });
+});
+main.addEventListener('change', function (ev) { var f = ev.target.closest('[data-form=vote]'), b = f && f.querySelector('.main'); if (b && b.getAttribute('data-sure')) { b.removeAttribute('data-sure'); b.textContent = 'Put my vote in the box'; say(f.closest('[data-e]').querySelector('.msg:last-child'), '', ''); } });
+main.addEventListener('click', function (ev) { var b = ev.target.closest('button'); if (!b) return; var r = b.getAttribute('data-read'), o = b.getAttribute('data-off');
+  if (r) { var d = b.closest('details'), m = d.querySelector('.msg:last-child'); b.disabled = true; say(m, 'wait', 'Saving…'); post('mpRuleRead', [KEY, r, Number(b.getAttribute('data-v'))]).then(function (x) { b.remove(); say(m, 'ok', x.msg); var s = d.querySelector('.st'); s.className = 'st ok'; s.textContent = 'Read'; E.rules.forEach(function (y) { if (y.id === r) y.read = 'x'; }); $('#left').textContent = leftText(); }).catch(function (x) { say(m, 'err', x.message); b.disabled = false; }); }
+  if (o) { var id = b.closest('[data-e]').getAttribute('data-e'); b.disabled = true; post('mpUnstand', [KEY, id, o]).then(function (x) { again(id, x.msg); }).catch(function (x) { b.disabled = false; say(b.closest('[data-e]').querySelector('.msg:last-child'), 'err', x.message); }); } });
+/* The day in Bangladesh, whatever the phone says. */
+function today() { return new Date(Date.now() + 216e5).toISOString().slice(0, 10); }
+function short(d) { var p = dayText(d).split(', '); return p[1] || d; }
+function say(m, c, t) { m.className = 'msg ' + c; m.textContent = t; }
+var wf = document.getElementById('webfont'); if (wf.sheet) wf.media = 'all'; else wf.onload = function () { wf.media = 'all'; };
+load();
+})();
+</script>
+</body></html>

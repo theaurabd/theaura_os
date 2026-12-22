@@ -3,7 +3,8 @@
   'use strict';
   const A = window.AuraApp; if (!A) return;
   const { S, html, raw, put, $, $$, num, nice, today, can, ic, toast, modal, closeLayer, confirmBox, askText, errorBox, PAGES, api, run } = A;
-  const RIGHTS = [['gm', 'verify'], ['ca', 'verify'], ['promotions', 'verify'], ['contributions', 'approve'], ['recognition', 'approve'], ['updates', 'approve']];
+  A.addReads(['pointsGet'], 'os');
+  const RIGHTS = [['gm', 'verify'], ['ca', 'verify'], ['promotions', 'verify'], ['contributions', 'approve'], ['recognition', 'approve'], ['updates', 'approve'], ['finance', 'approve'], ['finance', 'verify'], ['projects', 'manage']];
   const mayDecide = () => RIGHTS.some(r => can(r[0], r[1]));
 
   A.addNav('Control', [
@@ -28,24 +29,31 @@
     put(m, html`<div class="stack"><div id="ib-more" class="ib-more"></div>
       ${total ? html`<div class="ib-tabs" role="group" aria-label="Kind">${d.groups.filter(g => g.total).map(g => html`<button class="chip ${g.res === PICK.res ? 'on' : ''}" data-ib="${g.res}" aria-pressed="${g.res === PICK.res}">${g.title} <b>${g.total}</b></button>`)}</div><div class="card ib" id="ib"></div>`
         : html`<div class="card"><div class="empty">${ic('check')}<b>Nothing is waiting</b>New requests show up here by themselves.</div></div>`}</div>`);
+    const isGreen = x => x.green && (!G().ask || (x.ask !== '' && x.ask !== null && x.ask !== undefined));
     const G = () => d.groups.find(g => g.res === PICK.res);
     const draw = () => {
-      const g = G(), box = $('#ib'); if (!g || !box) return;
+      const g = G(), box = $('#ib'); if (!g || !box) return; const green = g.items.filter(isGreen), rows = g.items.filter(x => x.set).sort((a, b) => a.set.localeCompare(b.set)).concat(g.items.filter(x => !x.set));
       $$('[data-ib]', m).forEach(b => { const on = b.dataset.ib === g.res; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
       put(box, html`<div class="ib-head"><label class="ib-all"><input type="checkbox" id="ib-all"> <span id="ib-n">Pick all</span></label><span class="sp"></span>
-          <button class="btn sm danger" data-do="no" disabled>${g.pay ? 'Payment problem' : 'Reject'}</button><button class="btn sm pri" data-do="yes" disabled>${g.pay ? 'Payment verified' : 'Approve'}</button></div>
+          ${g.noNo ? '' : html`<button class="btn sm danger" data-do="no" disabled>${g.pay ? 'Payment problem' : 'Reject'}</button>`}<button class="btn sm pri" data-do="yes" disabled>${g.pay ? 'Payment verified' : g.bill ? 'Sign' : 'Approve'}</button></div>
         ${g.pay ? html`<p class="note" style="margin:0 0 4px">Find each TrxID in bKash or Nagad first. Verified adds the person as a member.</p>` : ''}
-        ${g.items.map(x => html`<div class="ib-row" data-k="${x.key}"><input type="checkbox" data-pick aria-label="Pick ${x.name || x.key}"><div class="ib-t">
+        ${green.length > 1 ? html`<div class="ib-g">${ic('check')}<span><b>${green.length} cases are all green</b>Every check is fine${g.ask ? ' and points are suggested' : ''}.</span><button class="btn sm pri" data-green>Confirm all green</button></div>` : ''}${g.res === 'contributions' && d.rubric ? html`<p class="small" style="margin:0 0 10px"><button class="lnk" type="button" data-points>Points list</button> <span class="muted">decides which points are suggested</span></p>` : ''}
+        ${rows.map((x, i) => html`${x.set && (!i || rows[i - 1].set !== x.set) ? html`<div class="ib-set"><b>${x.setName}</b><button class="btn sm" data-set="${x.set}">Pick these</button></div>` : ''}<div class="ib-row" data-k="${x.key}" data-s="${x.set || ''}"><input type="checkbox" data-pick aria-label="Pick ${x.name || x.key}"><div class="ib-t">
           <div class="ib-nm"><b>${x.name || x.member || x.key}</b><small>${x.key}${x.at ? ' · ' + nice(x.at) : ''}</small></div>
           <dl>${x.lines.map(l => html`<div><dt>${l[0]}</dt><dd>${/^https?:\/\//.test(l[1]) ? html`<a href="${l[1]}" target="_blank" rel="noopener noreferrer">Open link</a>` : /date/i.test(l[0]) ? nice(l[1]) : l[1]}</dd></div>`)}</dl>
-          ${x.warn ? html`<p class="ib-w">${ic('alert')}${x.warn}</p>` : ''}</div>
-          <div class="ib-a">${g.ask ? html`<label>${g.ask}<input class="input" type="number" min="0" max="1000" step="1" inputmode="numeric" data-ask value="${x.ask}"></label>` : ''}
-            <button class="btn sm" data-one="no">${g.pay ? 'Problem' : 'Reject'}</button><button class="btn sm pri" data-one="yes">${g.pay ? 'Verified' : 'Approve'}</button></div></div>`)}
+          ${x.checks ? html`<ul class="ib-c">${x.checks.map(c => html`<li class="${c.s}">${ic(c.s === 'ok' ? 'check' : c.s === 'no' ? 'x' : 'alert')}<span><b>${c.k}</b> ${c.t}</span></li>`)}</ul>` : ''}${x.link ? html`<p style="margin:8px 0 0"><a href="#/${x.link}">Read all of it</a></p>` : ''}
+          ${x.warn ? html`<p class="ib-w">${ic('alert')}${x.warn}</p>` : ''}${x.asked ? html`<p class="small muted" style="margin:6px 0 0">Asked ${day(x.asked.at)}: ${x.asked.t}</p>` : ''}</div>
+          <div class="ib-a">${g.ask ? html`<label>${g.ask}<input class="input" type="number" min="0" max="1000" step="1" inputmode="numeric" data-ask value="${x.ask}">${x.askFrom ? html`<small>${x.askFrom}</small>` : ''}</label>` : ''}
+            ${g.pay ? '' : html`<button class="btn sm" data-back>Ask back</button>`}${g.noNo ? '' : html`<button class="btn sm" data-one="no">${g.pay ? 'Problem' : 'Reject'}</button>`}<button class="btn sm pri" data-one="yes">${g.pay ? 'Verified' : x.act === 'verify' ? 'Verify' : 'Approve'}</button></div></div>`)}
         ${g.total > g.items.length ? html`<p class="small muted" style="margin:12px 0 0">Showing the first ${g.items.length} of ${g.total}. The rest come up when these are done.</p>` : ''}
         <p class="small" style="margin:12px 0 0"><a href="#/${g.page}">Open the full list</a></p>`);
     };
     const picked = () => $$('.ib-row', m).filter(r => r.querySelector('[data-pick]').checked);
     const count = () => { const n = picked().length, all = $$('.ib-row', m).length; $$('[data-do]', m).forEach(b => { b.disabled = !n; }); $('#ib-n').textContent = n ? n + ' picked' : 'Pick all'; $('#ib-all').checked = n === all && n > 0; $('#ib-all').indeterminate = n > 0 && n < all; };
+    const askBack = async key => {
+      const g = G(), x = g.items.find(y => y.key === key), text = await askText('Ask back', 'Your question about ' + (x.name || key) + '. ' + (g.bill ? 'It goes to the person who entered the bill.' : g.res === 'concepts' || g.res === 'plans' ? 'It goes to the lead.' : 'It goes by email.') + ' The case keeps waiting.', '', 'Send the question'); if (!text) return;
+      try { await run(null, 'inboxAsk', g.res, key, text); x.asked = { t: text, at: today() }; draw(); } catch (e) {}
+    };
     const decide = async (btn, rows, yes) => {
       const g = G(), max = g.pay ? 10 : 40;
       if (rows.length > max) { toast('Pick up to ' + max + ' at a time.', 'bad'); return; }
@@ -75,6 +83,10 @@
     m.onclick = e => {
       const t = e.target.closest('[data-ib]'); if (t) { PICK.res = t.dataset.ib; draw(); return; }
       const one = e.target.closest('[data-one]'); if (one) { decide(one, [one.closest('.ib-row')], one.dataset.one === 'yes'); return; }
+      const gr = e.target.closest('[data-green]'); if (gr) { const k = {}; G().items.filter(isGreen).slice(0, 40).forEach(x => { k[x.key] = 1; }); decide(gr, $$('.ib-row', m).filter(r => k[r.dataset.k]), true); return; }
+      const st = e.target.closest('[data-set]'); if (st) { $$('.ib-row', m).filter(r => r.dataset.s === st.dataset.set).forEach(r => { r.querySelector('[data-pick]').checked = true; }); count(); return; }
+      const bk = e.target.closest('[data-back]'); if (bk) { askBack(bk.closest('.ib-row').dataset.k); return; }
+      if (e.target.closest('[data-points]')) { points(() => PAGES.inbox(m)); return; }
       const many = e.target.closest('[data-do]'); if (many) decide(many, picked(), many.dataset.do === 'yes');
     };
     if (total) draw();
@@ -85,6 +97,15 @@
     if (can('gate', 'approve')) api('gtBoot').then(g => { if (g.waiting) { const x = g.meetings.find(y => y.state === 'open' && y.n.ask); more.push(['gate-live/' + x.code, 'shield', 'Meet Gate', g.waiting + ' at the door of an open meeting']); show(); } }).catch(() => {});
     if (can('tasks', 'dashboard')) api('tkMini').then(t => { if (t.attention) { more.push(['tasks-org', 'task', 'Aura Tasks', t.attention + ' need attention']); show(); } }).catch(() => {});
   };
+
+  /** The points list: words of a task, and what it is worth. */
+  async function points(after) {
+    let L; try { L = (await api('pointsGet')).list; } catch (e) { toast(e.message, 'bad'); return; } if (!L.length) L = [{ words: '', points: '', per: 'Each time', most: '' }];
+    const el = modal('Points list', 'If a task has one of these words, these points are suggested. Without a match, points come from similar work that was approved before. You always see them first.', html`<div id="pt-f"></div>`, html`<button class="btn" data-no>Cancel</button><button class="btn pri" data-ok>Save</button>`, true);
+    const draw = () => put($('#pt-f'), html`<div class="pt-r pt-h"><span>Words, with commas</span><span>Points</span><span>For</span><span>At most</span><span></span></div>${L.map((l, i) => html`<div class="pt-r"><input class="input" data-i="${i}" data-k="words" aria-label="Words" placeholder="poster, banner design" value="${l.words}"><input class="input" type="number" min="0" step="0.5" data-i="${i}" data-k="points" aria-label="Points" value="${l.points}"><select class="input" data-i="${i}" data-k="per" aria-label="For">${['Each time', 'Each hour'].map(o => html`<option ${o === l.per ? raw('selected') : ''}>${o}</option>`)}</select><input class="input" type="number" min="0" step="0.5" data-i="${i}" data-k="most" aria-label="At most" value="${l.most}"><button class="icon-btn" type="button" data-del="${i}" aria-label="Take away">${ic('x')}</button></div>`)}<button class="btn sm" type="button" data-add>${ic('plus')}Line</button>`); draw();
+    el.addEventListener('input', e => { const D = e.target.dataset; if (D.k) L[+D.i][D.k] = e.target.value; });
+    el.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; const D = b.dataset; if ('no' in D) return closeLayer(); if ('add' in D) { L.push({ words: '', points: '', per: 'Each time', most: '' }); return draw(); } if (D.del) { L.splice(+D.del, 1); return draw(); } if ('ok' in D) { try { await run(b, 'pointsSave', L); closeLayer(); after(); } catch (x) {} } });
+  }
 
   /* ================================================================ control center */
   const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];

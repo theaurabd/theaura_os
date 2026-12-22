@@ -151,10 +151,12 @@
     finBoot: 'fin', finSummary: 'fin', finLedger: 'fin', finDonations: 'fin', finProject: 'fin', finRequests: 'fin', finAccounts: 'fin', finReport: 'fin', finMini: 'fin', finSettingsGet: 'fin', feeBoard: 'fin', evGet: 'os', hoList: 'os',
     tkMe: 'tk', tkLeader: 'tk', tkDash: 'tk', tkMini: 'tk', tkStruct: 'tk', tkSys: 'tk', coBoot: 'co', coMini: 'co', coView: 'co', shList: 'co', gtBoot: 'gt', gtLists: 'gt' };
   // Always fetched, but they change nothing
-  const LOOKS = /^(tabRow|attLoad|attQr|bloodSearch|finVoucher|tplPreview|tplTest|tkHistory|mailPreview|certCheck|certLoad|mergePreview|shRead|shTabs|connGet|connTest|ping|ver|boot|login|logout|batch|memberLink|attFind|gtLive|gtFind|gtCheck)$/;
+  const LOOKS = /^(tabRow|attLoad|attQr|bloodSearch|finVoucher|tplPreview|tplTest|tkHistory|mailPreview|certCheck|certLoad|mergePreview|shRead|shTabs|connGet|connTest|ping|ver|boot|login|logout|batch|memberLink|attFind|gtLive|gtFind|gtCheck)$/, LOOKS2 = {};
   const FRESH = 20000, KEEP = 30 * 60000, kept = new Map(), flying = new Map();
   const keyOf = (fn, args) => fn + JSON.stringify(args);
-  const groupOf = fn => READS[fn] || (/^(fin|fee|due|item)/.test(fn) ? 'fin' : /^tk/.test(fn) ? 'tk' : /^gt/.test(fn) ? 'gt' : /^(co|sh)[A-Z]/.test(fn) ? 'co' : /^(tpl|mail|plan)/.test(fn) ? 'mail' : /^(acc|user|role|signOut)/.test(fn) ? 'acc' : /^(setting|sys|conn|control)/.test(fn) ? 'set' : 'os');
+  /** Pages of version 3 name their own reads here: they are kept and shared like the others. looks = asked each time, changes nothing. */
+  const addReads = (names, group, looks) => { names.forEach(n => { READS[n] = group; }); (looks || []).forEach(n => { LOOKS2[n] = 1; }); };
+  const groupOf = fn => READS[fn] || (/^(proj|va)[A-Z]/.test(fn) ? 'pr' : /^(fin|fee|due|item)/.test(fn) ? 'fin' : /^tk/.test(fn) ? 'tk' : /^gt/.test(fn) ? 'gt' : /^(co|sh)[A-Z]/.test(fn) ? 'co' : /^(tpl|mail|plan)/.test(fn) ? 'mail' : /^(acc|user|role|signOut)/.test(fn) ? 'acc' : /^(setting|sys|conn|control)/.test(fn) ? 'set' : 'os');
   let used = new Set(), touched = false, noBatch = DEMO, noVer = DEMO, busyN = 0, lastAt = 0;
 
   async function post(fn, args) {
@@ -215,7 +217,7 @@
     while (args.length && args[args.length - 1] === undefined) args.pop();
     if (!READS[fn]) {
       const d = await net(fn, args);
-      if (!LOOKS.test(fn) && !(d && d.needConfirm)) wrote(fn);
+      if (!LOOKS.test(fn) && !LOOKS2[fn] && !(d && d.needConfirm)) wrote(fn);
       if (paid(fn, args) && !DEMO) feesSoon();
       return d;
     }
@@ -322,16 +324,16 @@
       m.querySelector('[data-ok]').onclick = () => { closeLayer(); res(true); };
     });
   }
-  function askText(title, label, ph, okLabel, value) {
+  function askText(title, label, ph, okLabel, value, free) {      // free: an empty answer is an answer too
     return new Promise(res => {
       const m = modal(title, '', html`<label class="f">${label}</label><input class="input" id="askv" placeholder="${ph || ''}" value="${value || ''}">`, html`<button class="btn" data-no>Cancel</button><button class="btn pri" data-ok>${okLabel || 'Save'}</button>`);
       m.querySelector('[data-no]').onclick = () => { closeLayer(); res(null); };
-      m.querySelector('[data-ok]').onclick = () => { const v = $('#askv').value.trim(); closeLayer(); res(v || null); };
+      m.querySelector('[data-ok]').onclick = () => { const v = $('#askv').value.trim(); closeLayer(); res(v || (free ? '' : null)); };
       $('#askv').onkeydown = e => { if (e.key === 'Enter') m.querySelector('[data-ok]').click(); };
       setTimeout(() => { const i = $('#askv'); if (i) i.select(); }, 60);
     });
   }
-  document.addEventListener('click', e => { const c = e.target.closest('[data-copy]'); if (c && !e.defaultPrevented) { e.preventDefault(); e.stopPropagation(); copy(c.dataset.copy, c.dataset.copyWhat || 'Copied text'); } }, true);
+  document.addEventListener('click', e => { const c = e.target.closest('[data-copy]'); if (c && c.dataset.copy && !e.defaultPrevented) { e.preventDefault(); e.stopPropagation(); copy(c.dataset.copy, c.dataset.copyWhat || 'Copied text'); } }, true);
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') { if ($('.results:not(.hide)')) $('.results').classList.add('hide'); else closeLayer(); $('#menu') && $('#menu').classList.add('hide'); }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); const s = $('#gsearch'); if (s) s.focus(); }
@@ -576,7 +578,8 @@
       inp = html`<select class="input" id="${id}" data-field="${name}"><option value=""></option>${list.map(x => html`<option ${String(value) === String(x) ? raw('selected') : ''}>${x}</option>`)}</select>`;
     } else if (type === 'long') inp = html`<textarea class="input" id="${id}" data-field="${name}">${value}</textarea>`;
     else if (type === 'date') inp = html`<input class="input" type="date" id="${id}" data-field="${name}" value="${String(value || '').slice(0, 10)}">`;
-    else if (type === 'number') inp = html`<input class="input" type="number" step="any" id="${id}" data-field="${name}" value="${value}">`;
+    else if (type === 'number') inp = html`<input class="input" type="number" step="any" id="${id}" data-field="${name}" value="${value}" ${o.ph ? raw('placeholder="' + esc(o.ph) + '"') : ''}>`;
+    else if (type === 'time') inp = html`<input class="input" type="time" id="${id}" data-field="${name}" value="${value || ''}">`;
     else inp = html`<input class="input" id="${id}" data-field="${name}" value="${value === undefined ? '' : value}" ${o.list ? raw('list="' + o.list + '"') : ''} ${o.ph ? raw('placeholder="' + esc(o.ph) + '"') : ''}>`;
     return html`<div class="${o.full || type === 'long' ? 'full' : ''}">${lab}${inp}</div>`;
   }
@@ -607,7 +610,7 @@
     const fieldsH = Object.keys(v).filter(k => k).map(k => field(k, v[k], { ro: editable.indexOf(k) < 0, type: (data.types || {})[k] || ((data.heavy || []).indexOf(k) >= 0 ? 'long' : 'text'), options: (data.options || {})[k], full: String(v[k]).length > 60 }));
     const extra = cfg.drawerActions ? cfg.drawerActions(v, ref) : [];
     const el = drawer(cfg.title + (data.key ? ' · ' + v[data.key] : ''), editable.length ? 'Grey fields are filled by the system.' : 'Read-only for your role.',
-      html`${cfg.drawerTop ? cfg.drawerTop(v) : ''}<div class="fgrid">${fieldsH}</div>`,
+      html`${cfg.drawerTop ? cfg.drawerTop(v) : ''}${v.Payment === 'Pending' && S.feeSay && S.feeSay[v['Application ID']] ? html`<div class="note ${S.feeSay[v['Application ID']].tone}" style="margin-bottom:14px"><b>Statement:</b> ${S.feeSay[v['Application ID']].t}</div>` : ''}<div class="fgrid">${fieldsH}</div>`,
       html`${memberCol && v[memberCol] && can('members', 'view') ? html`<a class="btn" href="#/member/${encodeURIComponent(v[memberCol])}">${ic('user')}Open member</a>` : ''}
         <button class="btn" data-rcopy title="Copy every field">${ic('copy')}Copy</button><button class="btn" data-rpdf title="Print or save as PDF">${ic('print')}PDF</button>
         ${extra.map((a, i) => html`<button class="btn ${a.tone || ''}" data-x="${i}">${a.icon ? ic(a.icon) : ''}${a.label}</button>`)}
@@ -798,8 +801,11 @@
       if (w === 'sendNow') { await run(t, 'outboxAction', 'sendNow', []).catch(() => {}); reload(); }
       if (w === 'logBlood') logBlood(reload);
     });
+    if (AFTER[key]) AFTER[key](mount, box);
     return { data: data, tbl: tbl, reload: reload };
   }
+  /** Other files add something above a table page: AFTER.gm = (page, table) => … It also runs after every reload. */
+  const AFTER = {};
   const errorBox = e => html`<div class="card"><div class="empty">${ic('alert')}<b>${e.code === 'FORBIDDEN' ? 'Not available for your role' : 'Could not load this page'}</b>${e.message}</div></div>`;
 
   /* ================================================================ pages */
@@ -822,7 +828,7 @@
   /** Lets finance.js, tasks.js and cohort.js add their own menu groups. Items: [route, label, icon, module, subtitle, needed action]. */
   function addNav(group, items, before) {
     const at = before ? NAV.findIndex(g => g[0] === before) : -1, g = [group, items];
-    if (at >= 0) NAV.splice(at, 0, g); else NAV.push(g);
+    const have = NAV.find(g => g[0] === group); if (have) have[1].push(...items); else if (at >= 0) NAV.splice(at, 0, g); else NAV.push(g);
     items.forEach(x => { NAVMAP[x[0]] = { label: x[1], icon: x[2], mod: x[3], sub: x[4], act: x[5] }; });
   }
   /** A page that is not in the menu (for example one project). */
@@ -1123,8 +1129,8 @@
     if (!aid) return;
     let d; try { d = await run(null, 'attQr', aid); } catch (e) { return; }
     const el = modal('Check-in · ' + d.name, (d.day ? nice(d.day) : '') + (d.online ? ' · online: check in at the start, check out at the end' : ' · works on the day and the day after'),
-      html`<div style="text-align:center"><img src="${d.qr}" alt="QR code for check-in" width="300" height="300" style="border-radius:12px;background:#fff;padding:8px"></div><div class="field-ro code" style="margin-top:12px">${d.link}</div>`,
-      html`<a class="btn" href="${d.qr}" target="_blank" rel="noopener">${ic('down')}Open QR image</a><button class="btn pri" data-cp>${ic('copy')}Copy link</button>`);
+      html`<div style="text-align:center">${raw(window.AuraQR.svg(d.link, 300))}</div><div class="field-ro code" style="margin-top:12px">${d.link}</div>`,
+      html`<a class="btn" href="${'data:image/svg+xml;utf8,' + encodeURIComponent(window.AuraQR.svg(d.link, 900))}" download="${'check-in-' + aid + '.svg'}">${ic('down')}Save QR image</a><button class="btn pri" data-cp>${ic('copy')}Copy link</button>`);
     el.querySelector('[data-cp]').onclick = () => copy(d.link, 'Check-in link');
   }
 
@@ -1337,11 +1343,11 @@
       put($('#bl'), html`<div class="card"><div class="skel" style="height:300px"></div></div>`);
       let d; try { d = await api('bloodSearch', st); } catch (e) { put($('#bl'), errorBox(e)); return; }
       const ready = d.rows.filter(r => r.ready).length;
-      put($('#bl'), html`<div class="note" style="margin-bottom:12px">Looking for <b>${d.allowed.join(', ')}</b> · ${ready} ready now · ${d.rows.length} matching · ${d.poolSize} members have agreed to donate. Donors who gave in the last ${d.gap} days are not ready.</div><div class="card" id="blt"></div>`);
+      put($('#bl'), html`<div class="note" style="margin-bottom:12px">Looking for <b>${d.allowed.join(', ')}</b> · ${ready} ready now · ${d.rows.length} matching · ${d.poolSize} people have agreed to donate. Donors who gave in the last ${d.gap} days are not ready.</div><div class="card" id="blt"></div>`);
       Table($('#blt'), { data: { cols: ['Member ID', 'Name', 'Group', 'Area', 'Gender', 'Phone', 'Donations', 'Last donated', 'Ready'], rows: d.rows.map((r, i) => [i, r.id, r.name, r.group, r.area, r.gender, r.phone, r.count, r.last, r.ready ? 'Ready now' : 'From ' + r.readyOn]) },
         csvName: 'donors', render: { Ready: v => v === 'Ready now' ? html`<span class="pill good">Ready now</span>` : html`<span class="pill bad">${v}</span>`, Group: v => html`<b>${v}</b>`,
           Phone: v => v ? html`<span class="row" style="gap:6px;flex-wrap:nowrap"><a href="tel:${v}" data-stop>${v}</a>${waLink(v) ? html`<a href="${waLink(v)}" target="_blank" rel="noopener" data-stop title="WhatsApp">${ic('phone')}</a>` : ''}</span>` : html`<span class="muted">hidden</span>` },
-        onRow: r => { if (can('members', 'view')) location.hash = '#/member/' + encodeURIComponent(r['Member ID']); } });
+        onRow: r => { if (can('members', 'view')) location.hash = /^D-/.test(r['Member ID']) ? '#/donors' : '#/member/' + encodeURIComponent(r['Member ID']); } });
     };
     m.addEventListener('change', e => { const k = e.target.dataset.bq; if (!k) return; st[k] = e.target.type === 'checkbox' ? e.target.checked : (k === 'exact' ? !!e.target.value : e.target.value); load(); });
     if ($('#bl-log')) $('#bl-log').onclick = () => logBlood(() => { location.hash = '#/blood-requests'; }, st.group);
@@ -1552,7 +1558,7 @@
   function setTitle(t, sub, icon) { const h = $('#ptitle'); if (h) put(h, html`<div class="ic">${ic(icon || 'grid')}</div><div><h1>${t}</h1>${sub ? html`<p>${sub}</p>` : ''}</div>`); document.title = t + ' · The Aura'; }
   function shell() {
     const b = S.boot, me = b.me, vis = b.visible;
-    const navH = NAV.map(g => { const items = g[1].filter(x => vis.indexOf(x[3]) >= 0 && (!x[5] || can(x[3], x[5]))); return items.length ? html`<div class="nav-g"><span>${g[0]}</span><nav class="nav">${items.map(x => html`<a href="#/${x[0]}" data-r="${x[0]}">${ic(x[2])}${x[1]}</a>`)}</nav></div>` : ''; });
+    const navH = NAV.map(g => { const items = g[1].filter(x => navOk(NAVMAP[x[0]])); return items.length ? html`<div class="nav-g"><span>${g[0]}</span><nav class="nav">${items.map(x => html`<a href="#/${x[0]}" data-r="${x[0]}">${ic(x[2])}${x[1]}</a>`)}</nav></div>` : ''; });
     put($('#root'), html`<div class="app"><aside class="side" id="side"><a class="brand" href="#/dashboard" aria-label="The Aura, home"><img class="logo-wide" src="logo-wide.png" alt="The Aura"><small>Operations portal</small></a>${navH}
         <div class="side-foot">Protecting Today, Sustaining Tomorrow<br><span class="muted">Portal v${b.version}${DEMO ? ' · demo data' : ''}</span></div></aside>
       <div class="main"><header class="top" id="top"><button class="icon-btn burger" id="burger" aria-label="Menu">${ic('menu')}</button><div class="title" id="ptitle"></div><span class="sp"></span>
@@ -1686,8 +1692,8 @@
 
   /* ================================================================ shared with finance.js, tasks.js, cohort.js */
   window.AuraApp = { S, html, raw, esc, put, $, $$, num, nice, today, can, copy, csv, tsv, takaWords, tk, printDoc, printTable, ptable, popMenu, waLink, ic, toast,
-    drawer, modal, closeLayer, confirmBox, askText, tone, pill, lineChart, barChart, donut, hbars, Table, field, readForm, errorBox, PAGES, addNav, addRoute,
-    setTitle, mayOpen: n => navOk(NAVMAP[n]), navGroupAfter: g => { const i = NAV.findIndex(x => x[0] === g); return NAV[i + 1] ? NAV[i + 1][0] : ''; }, route: () => route(), api, run, debounce, initials, monLab, MO, Safe, systems: [] };
+    drawer, modal, closeLayer, confirmBox, askText, tone, pill, lineChart, barChart, donut, hbars, Table, field, readForm, errorBox, PAGES, AFTER, addNav, addRoute, addReads,
+    showQr, setTitle, mayOpen: n => navOk(NAVMAP[n]), menu: () => NAV, navGroupAfter: g => { const i = NAV.findIndex(x => x[0] === g); return NAV[i + 1] ? NAV[i + 1][0] : ''; }, route: () => route(), api, run, debounce, initials, monLab, MO, Safe, systems: [] };
 
   /* ================================================================ init */
   // Aura's look is white + green. Dark mode only when the person picks it with the moon button.

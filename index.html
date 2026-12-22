@@ -5,9 +5,10 @@
 <meta name="theme-color" content="#F2F6F4">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client; frame-src https://accounts.google.com/gsi/; manifest-src 'self'; worker-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://accounts.google.com/gsi/ https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
 <meta name="apple-mobile-web-app-title" content="The Aura">
-<title>The Aura · My page</title>
+<title>My Aura</title>
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="portal/favicon.png"><link rel="apple-touch-icon" href="portal/apple-touch-icon.png">
 <link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -101,6 +102,8 @@ textarea{min-height:92px;resize:vertical}.two{display:grid;grid-template-columns
 @media(min-width:760px){main{padding-bottom:60px}.tabs{position:static;border:1px solid var(--line);border-radius:14px;margin:0 0 18px;padding:0 6px}.tabs a{flex-direction:row;justify-content:center;gap:8px;font-size:14px;padding:11px 4px}.tabs svg{width:19px;height:19px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 .fm{display:flex;gap:3px;margin:12px 0 10px}.fm i{flex:1;font-style:normal;font-size:11px;font-weight:700;height:24px;border-radius:5px;display:grid;place-items:center;background:var(--bg);color:var(--ink2)}.fm .p{background:var(--brand);color:var(--brandink)}.fm .h{background:linear-gradient(135deg,var(--brand) 50%,var(--bg) 50%);color:var(--ink)}.fm .d{background:transparent;color:var(--bad);box-shadow:inset 0 0 0 2px var(--bad)}.fm .s{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}.fm .x{background:transparent;color:transparent}
+.law{font-size:15.5px;line-height:1.65;margin:4px 0 10px}summary{cursor:pointer;font-weight:650;padding:8px 0}.pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.pick button{min-height:44px;border:1px solid var(--line2);background:var(--card);color:var(--ink);border-radius:11px;padding:8px 14px;font:inherit;font-weight:650;cursor:pointer}.pick button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:var(--brandink)}
+.aq{margin-top:14px}.aq>div:nth-of-type(1){display:flex;gap:8px;margin-top:8px}.aq input{flex:1;min-width:0;min-height:46px;border:1px solid var(--line2);border-radius:11px;background:var(--card);color:var(--ink);padding:0 13px;font:inherit;font-size:16px}.aq button{min-width:48px;min-height:46px;border:0;border-radius:11px;background:var(--brand,#0D6B4F);color:#fff;font:inherit;font-weight:650;padding:0 14px}.aq p{margin:12px 0 4px;white-space:pre-line}.aq ul{margin:6px 0;padding-left:18px}.aq .btn2{margin-top:10px;display:block}
 .row.ev{flex-wrap:wrap}.rs{display:flex;gap:7px;flex:1 0 100%;margin-top:10px}.rs button,.stars button{flex:1;min-height:44px;border:1px solid var(--line2);background:var(--card);color:var(--ink);border-radius:11px;font:inherit;font-weight:650;font-size:14px;cursor:pointer;padding:0 6px}.rs button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:var(--brandink)}.stars{display:flex;gap:7px;margin:12px 0 6px}.stars button{font-size:17px}.ends{display:flex;justify-content:space-between;color:var(--ink3);font-size:13px}
 button.link{display:block;border:0;background:none;padding:6px 0 0;color:var(--brand);font:inherit;font-weight:650;font-size:13px;text-decoration:underline;cursor:pointer}
 </style></head><body>
@@ -113,12 +116,14 @@ button.link{display:block;border:0;background:none;padding:6px 0 0;color:var(--b
 /* ===== SETUP: the Web app URL from Apps Script > Deploy > Manage deployments (ends with /exec) ===== */
 var API = 'https://script.google.com/macros/s/AKfycbygxkwwy3nih-OsvV3T59MMqlxWS_w4a3yO8r45497Z6pfMokvGoCLzUNAMBuAXtdTB/exec';
 var TASKS = 'https://theaurabd.github.io/aura-task/';
+var GOOGLE = '331814811350-sbqekhj44l85bolfie44uo33f426ivk3.apps.googleusercontent.com'; /* public, the same as in portal/config.js */
 /* =================================================================================================== */
 if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && window.AURA_TEST_API) API = window.AURA_TEST_API;
 
 var Q = new URLSearchParams(location.search), KEEP = 'aura_mp', MONTH = 2592e6, SLOW = 9000;
-var A = { id: Q.get('a') || '', t: Q.get('t') || '' };
-var K = Q.get('k') || '', D = null, at = 0, busy = false, trouble = '', filter = 'all', drafts = {};
+var A = { id: Q.get('a') || '', t: Q.get('t') || '', tm: Q.get('tm') || '' };
+var K = Q.get('k') || '', D = null, W = null, C = null, LANG = 'en', at = 0, busy = false, trouble = '', filter = 'all', drafts = {};
+try { LANG = localStorage.getItem('aura_lang') === 'bn' ? 'bn' : 'en'; } catch (e) {}
 var main = document.getElementById('main'), sheetBox = document.getElementById('sheet');
 function $(s, r) { return (r || document).querySelector(s); }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -130,20 +135,22 @@ function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.
 /** 01XXXXXXXXX from what people really type: +880, spaces, dashes, Bangla digits. '' when it is not a phone number. */
 function phone(v) { var d = String(v || '').replace(/[\u09E6-\u09EF]/g, function (c) { return c.charCodeAt(0) - 0x09E6; }).replace(/\D/g, '').replace(/^880/, '0').replace(/^00/, '0'); if (/^1\d{9}$/.test(d)) d = '0' + d; return /^01\d{9}$/.test(d) ? d : ''; }
 var ICON = { home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>', list: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>', flag: '<path d="M5 21V4h13l-3 4.5 3 4.5H5"/>', me: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/>',
-  send: '<path d="M4 12l16-8-5 16-4-6z"/>', drop: '<path d="M12 3c4 5 6 8 6 11a6 6 0 01-12 0c0-3 2-6 6-11z"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', task: '<path d="M4 5h16v15H4zM8 12l3 3 5-6"/>', copy: '<path d="M9 9h11v11H9zM5 15H4V4h11v1"/>', spin: '<path d="M20 11a8 8 0 10-2 6M20 5v6h-6"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>' };
+  send: '<path d="M4 12l16-8-5 16-4-6z"/>', drop: '<path d="M12 3c4 5 6 8 6 11a6 6 0 01-12 0c0-3 2-6 6-11z"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', task: '<path d="M4 5h16v15H4zM8 12l3 3 5-6"/>', copy: '<path d="M9 9h11v11H9zM5 15H4V4h11v1"/>', spin: '<path d="M20 11a8 8 0 10-2 6M20 5v6h-6"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', team: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-4 3-6 6.500-6s5.900 2 6.500 6M16 5a3.500 3.500 0 010 6.600M18 14.500c2 .8 3.100 2.600 3.500 5.500"/>' };
 function ic(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[k] + '</svg>'; }
 
 /* ---------- what this device remembers ---------- */
 function read() { try { return JSON.parse(localStorage.getItem(KEEP) || 'null'); } catch (e) { return null; } }
-function keep() { try { localStorage.setItem(KEEP, JSON.stringify({ k: K, at: at, d: D })); } catch (e) {} }
-function forget() { try { localStorage.removeItem(KEEP); } catch (e) {} D = null; at = 0; }
+function keep() { try { localStorage.setItem(KEEP, JSON.stringify({ k: K, at: at, d: D, w: W, c: C })); } catch (e) {} }
+function forget() { try { localStorage.removeItem(KEEP); } catch (e) {} D = W = C = null; at = 0; }
 function hasTasks() { try { return !!JSON.parse(localStorage.getItem('aura_tk') || 'null'); } catch (e) { return false; } }
 
 /* ---------- the Aura server. No Google sign-in or cookies are sent, so the multi-account error cannot happen. ---------- */
 function once(fn, args, limit) {
   return new Promise(function (ok, no) {
     var c = window.AbortController ? new AbortController() : null, t = setTimeout(function () { no(err('The Aura server did not answer in time.', 'net')); if (c) c.abort(); }, limit);
-    fetch(API + '?api=1&fn=' + encodeURIComponent(fn) + '&args=' + encodeURIComponent(JSON.stringify(args || [])), { credentials: 'omit', redirect: 'follow', cache: 'no-store', signal: c ? c.signal : undefined })
+    var body = JSON.stringify(args || []), post = /^mpCase|^mpQuestion$/.test(fn) || (D && D.now && encodeURIComponent(body).length > 1500), o = { credentials: 'omit', redirect: 'follow', cache: 'no-store', signal: c ? c.signal : undefined }; // private or long texts never stand in an address
+    if (post) { o.method = 'POST'; o.body = JSON.stringify({ t: '', fn: 'myPost', args: [fn, args || []] }); }
+    fetch(post ? API : API + '?api=1&fn=' + encodeURIComponent(fn) + '&args=' + encodeURIComponent(body), o)
       .then(function (r) { return r.text(); }).then(function (x) {
         var j; try { j = JSON.parse(x); } catch (e) { throw err('The Aura server is busy right now.', 'net'); }
         if (!j || !j.ok) throw err((j && j.error) || 'Something went wrong. Please try again.', 'say');
@@ -194,18 +201,26 @@ function failed(text) {
 function landing(text) {
   main.innerHTML = head() + '<div class="in"><h1>Your page at The Aura</h1><p class="mute">Open it with the personal link in your email. This device will remember you after that.</p>' +
     '<form data-form="link" novalidate><label for="key">Lost the link? Member ID, phone number or email</label><input id="key" name="key" autocomplete="username" placeholder="AURA-0123 or 01XXXXXXXXX">' +
-    '<div class="msg' + (text ? ' err' : '') + '" role="status">' + esc(text || '') + '</div><button class="btn main wide" style="margin-top:14px">Send me my link</button></form></div>';
+    '<div class="msg' + (text ? ' err' : '') + '" role="status">' + esc(text || '') + '</div><button class="btn main wide" style="margin-top:14px">Send me my link</button></form><div id="gsi" style="margin-top:22px"></div></div>'; google();
 }
+/** The second way in: the Google account that HR has on record. The script of Google loads only here. */
+function google() {
+  if (!GOOGLE || window.AURA_TEST_API) return; var go = function () { var g = $('#gsi'); if (!g || !window.google || !google_ok()) return; g.innerHTML = '<p class="help">Or with the Google account we have for you</p><div></div>';
+    window.google.accounts.id.initialize({ client_id: GOOGLE, callback: function (r) { signed(r.credential); } }); window.google.accounts.id.renderButton(g.lastChild, { theme: 'outline', size: 'large', width: 280 }); };
+  function google_ok() { return window.google.accounts && window.google.accounts.id; }
+  if (window.google) return go(); var s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = go; document.head.appendChild(s);
+}
+function signed(token) { var m = $('.msg'); if (m) { m.className = 'msg wait'; m.textContent = 'Opening your page.'; } send('mpGoogle', [token]).then(function (x) { K = x.k; begin(); }, function (e) { if (m) { m.className = 'msg err'; m.textContent = e.message; } }); }
 
 /* ---------- pages ---------- */
-var TABS = [['home', 'Home', 'home'], ['activities', 'Activities', 'list'], ['journey', 'Journey', 'flag'], ['me', 'Me', 'me']];
-function tab() { var h = location.hash.slice(1); return TABS.some(function (t) { return t[0] === h; }) ? h : 'home'; }
+var TABS = [['home', 'Today', 'home'], ['tasks', 'Tasks', 'task'], ['activities', 'Events', 'list'], ['team', 'Team', 'team'], ['me', 'Me', 'me']];
+function tab() { var h = location.hash.slice(1); return h === 'journey' || TABS.some(function (t) { return t[0] === h; }) ? h : 'home'; }
 function draw() {
   if (!D) return;
-  var on = tab(), nav = '<nav class="tabs" aria-label="Pages">' + TABS.map(function (t) { return '<a href="#' + t[0] + '"' + (t[0] === on ? ' aria-current="page"' : '') + '>' + ic(t[2]) + t[1] + '</a>'; }).join('') + '</nav>';
+  var on = tab(), nav = '<nav class="tabs" aria-label="Pages">' + TABS.map(function (t) { return '<a href="#' + t[0] + '"' + (t[0] === on || (on === 'journey' && t[0] === 'me') ? ' aria-current="page"' : '') + '>' + ic(t[2]) + t[1] + '</a>'; }).join('') + '</nav>';
   main.innerHTML = head(true) + nav + (trouble ? '<div class="note" role="status"><span>' + esc(trouble) + ' You are seeing the last saved version.</span><button data-do="refresh">Try again</button></div>' : '') +
-    { home: home, activities: activities, journey: journey, me: me }[on]() + '<p class="foot">Protecting today, sustaining tomorrow</p>';
-  sync();
+    { home: home, tasks: tasks, activities: activities, team: team, journey: journey, me: me }[on]() + '<p class="foot">Protecting today, sustaining tomorrow</p>';
+  sync(); if (on === 'tasks' || on === 'home') more('tasks'); if (on === 'team') more('team');
 }
 function status(s) { var c = { Present: 'g', Approved: 'g', Issued: 'g', Applied: 'g', Late: 'w', Leave: 'w', Pending: 'w', Absent: 'b', Rejected: 'b' }[s] || ''; return '<span class="tag ' + c + '">' + esc(s) + '</span>'; }
 function act(r) { return '<div class="row"><div><b>' + esc(r.name) + '</b><small>' + esc([dayText(r.day), r.role && r.role !== 'Participant' ? r.role : '', n(r.pts) ? many(r.pts, 'point') : ''].filter(String).join(', ')) + '</small></div>' + status(r.status) + '</div>'; }
@@ -216,12 +231,23 @@ function card() {
     '<div class="facts">' + facts + (D.joined ? '<br>With The Aura since ' + esc(D.joined) : '') + (D.cmEnd ? '<br>Core Member term until ' + esc(D.cmEnd) : '') + '</div>' +
     (D.motivation ? '<p>' + esc(D.motivation) + '</p>' : '') + '</section>';
 }
+/* ---------- Ask Aura: only the own data and the handbook ---------- */
+var Q = { q: '', r: null, wait: false };
+function askAura() {
+  if (!D.now) return ''; var r = Q.r;
+  return '<form class="box pad aq" data-aq><label for="aqi"><b>Ask Aura</b></label><div><input id="aqi" maxlength="300" autocomplete="off" placeholder="How do I ask for leave?" value="' + esc(Q.q) + '"><button aria-label="Ask">' + ic('send') + '</button></div><div role="status">' + (Q.wait ? '<p class="mute">Looking</p>' : r ? '<p>' + esc(r.text).replace(/\n/g, '<br>') + '</p>' + ((r.rows || []).length ? '<ul>' + r.rows.slice(0, 12).map(function (x) { return '<li>' + esc(x[0]) + (x[1] ? ', ' + esc(x[1]) : '') + '</li>'; }).join('') + '</ul>' : '') + (r.src ? '<small class="mute">' + esc(r.src) + '</small>' : '') + (r.go === 'leave' ? '<button type="button" class="btn2" data-sheet="leave">Ask for leave</button>' : r.go === 'askhr' ? '<button type="button" class="btn2" data-sheet="askhr">Ask HR</button>' : '') : '') + '</div></form>';
+}
+document.addEventListener('submit', function (e) {
+  if (!e.target.matches || !e.target.matches('[data-aq]')) return; e.preventDefault(); e.stopPropagation(); var v = document.getElementById('aqi').value.trim(); if (v.length < 3 || Q.wait) return; document.activeElement.blur(); Q = { q: v, r: null, wait: true }; draw();
+  ask('mpQuestion', [K, v]).then(function (r) { Q.r = r; Q.wait = false; if (!sheetBox.innerHTML) draw(); }, function (x) { Q.r = { text: x.message }; Q.wait = false; if (!sheetBox.innerHTML) draw(); });
+}, true);
 function home() {
   var a = D.all, m = D.month, up = D.upcoming || [];
   return card() + '<div class="do">' +
     '<button data-sheet="claim">' + ic('send') + 'Share work you did</button>' +
-    (hasTasks() ? '<a href="' + TASKS + '">' + ic('task') + 'Open my tasks</a>' : '<button data-go="activities">' + ic('list') + 'My attendance</button>') +
+    '<button data-go="tasks">' + ic('task') + 'My tasks</button>' +
     '<button data-sheet="blood">' + ic('drop') + 'I donated blood</button>' + (D.leaves ? '<button data-sheet="leave">' + ic('flag') + 'I need leave</button>' : '<button data-sheet="update">' + ic('edit') + 'Update my details</button>') + '</div>' +
+    askAura() + asking() + house() + formsDue() + due() +
     leaves() +
     fee() +
     (D.ask || []).map(function (a) { return '<h2>How was it?</h2><div class="box pad"><b>' + esc(a.name) + '</b><br><span class="mute">Your name is not saved with your answer.</span><div class="stars" role="group" aria-label="One to five">' + [1, 2, 3, 4, 5].map(function (x) { return '<button data-star="' + x + '" data-act="' + esc(a.id) + '" aria-label="' + x + ' of 5">' + x + '</button>'; }).join('') + '</div><div class="ends"><span>Not good</span><span>Great</span></div></div>'; }).join('') +
@@ -233,6 +259,73 @@ function home() {
       '<div><b>' + (a.part == null ? '–' : a.part + '%') + '</b><span>Participation</span></div><div><b>' + (a.duty == null ? '–' : a.duty + '%') + '</b><span>Duties done</span></div></div>' +
       '<p class="help">You came ' + num(a.came) + ' of ' + num(a.chances) + ' times' + (a.led ? ' and led ' + many(a.led, 'activity').replace('activitys', 'activities') : '') + '.' + (a.contrib ? ' ' + many(a.contrib, 'point') + ' came from work outside activities.' : '') + '</p>' +
     '<h2>Latest activities<button data-go="activities">See all</button></h2><div class="box">' + (D.recent.slice(0, 4).map(act).join('') || '<div class="none">The activities you join will show up here.</div>') + '</div>';
+}
+/* ---------- tasks and team: asked for when they are needed, the last answer shows at once ---------- */
+var going = {}, asked = {};
+function more(k, fresh) {
+  if (!D.now || going[k] || (!fresh && Date.now() - (asked[k] || 0) < 120000)) return; going[k] = true;
+  ask(k === 'tasks' ? 'mpTasks' : 'mpTeam', fresh ? [K, 1] : [K]).then(function (d) { going[k] = false; asked[k] = Date.now(); var old = JSON.stringify(k === 'tasks' ? W : C); if (k === 'tasks') W = d; else C = d; keep(); if (JSON.stringify(d) !== old && !sheetBox.innerHTML && !typing()) draw(); },
+    function (e) { going[k] = false; asked[k] = Date.now(); if (k === 'tasks' ? !W : !C) { if (k === 'tasks') W = { tasks: [], err: e.message }; else C = { people: [], lead: [], err: e.message }; if (!sheetBox.innerHTML && !typing()) draw(); } });
+}
+function typing() { var a = document.activeElement; return a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && main.contains(a); }
+function when(iso) { var d = new Date(iso); return iso && !isNaN(d) ? dayText(d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2)) : ''; }
+function sorted() { return ((W && W.tasks) || []).slice().sort(function (a, b) { return (b.late - a.late) || String(a.due || '9').localeCompare(String(b.due || '9')); }); }
+/** Today shows only what cannot wait: late, new, or due within two days. */
+function due() {
+  var soon = new Date(Date.now() + 1728e5).toISOString(), l = sorted().filter(function (t) { return t.mine && t.stage !== 'Review' && (t.late || t.stage === 'Not started' || (t.due && t.due <= soon)); });
+  return l.length ? '<h2>Your tasks<button data-go="tasks">See all</button></h2><div class="box">' + l.slice(0, 3).map(task).join('') + '</div>' : '';
+}
+function formsDue() { var l = D.forms || []; return l.length ? '<h2>Please answer</h2><div class="box">' + l.map(function (f) { return '<div class="row"><div><b>' + esc(f.title) + '</b><small>' + esc([f.kind, f.of > 1 ? f.left + ' of ' + f.of + ' left' : '', f.closes ? 'until ' + dayText(f.closes) : ''].filter(String).join(', ')) + '</small></div><a class="btn" href="f.html?f=' + encodeURIComponent(f.token) + '">Answer</a></div>'; }).join('') + '</div>' : ''; }
+function task(t) {
+  var tag = t.check ? ['Please check', 'w'] : t.late ? ['Late', 'b'] : t.stage === 'Not started' ? ['New', 'w'] : t.stage === 'Blocked' ? ['Stuck', 'b'] : t.stage === 'Review' ? ['Being checked', 'g'] : [t.status, ''], b = function (a, x, main) { return '<button class="btn' + (main ? ' main' : '') + '" data-task="' + a + '" data-id="' + esc(t.id) + '">' + x + '</button>'; };
+  var act = !t.mine || t.check ? '' : t.stage === 'Not started' ? b('accept', 'Accept', 1) + b('taskblock', 'I cannot') : t.stage === 'Active' ? b('tasksubmit', 'It is done', 1) + b('taskblock', 'I am stuck') : t.stage === 'Blocked' ? b('resume', 'It goes on', 1) : '';
+  return '<div class="row ev"><div><b>' + esc(t.title) + '</b><small>' + esc([t.unit, t.due ? 'due ' + when(t.due) : ''].filter(String).join(', ')) + '</small></div><span class="tag ' + tag[1] + '">' + esc(tag[0]) + '</span>' +
+    (t.back ? '<div class="note" style="flex:1 0 100%;margin:10px 0 0">Sent back: ' + esc(t.back) + '</div>' : '') + (t.details ? '<details style="flex:1 0 100%"><summary>Details</summary><div class="law">' + esc(t.details).replace(/\n/g, '<br>') + '</div></details>' : '') +
+    (t.mine && t.stage === 'Active' ? '<div class="rs" role="group" aria-label="How much is done">' + [25, 50, 75, 90].map(function (p) { return '<button data-task="progress" data-p="' + p + '" data-id="' + esc(t.id) + '" aria-pressed="' + (t.progress >= p) + '">' + p + '%</button>'; }).join('') + '</div>' : '') + (act ? '<div class="rs">' + act + '</div>' : '') + '</div>';
+}
+function tasks() {
+  var h = '<h2 style="margin-top:4px">My tasks</h2>', full = hasTasks() || (W && (W.leader || W.tasks.some(function (t) { return t.check; }))) ? '<p class="help"><a href="' + TASKS + '">Open the full task page</a> to check the work of others or give tasks.</p>' : '';
+  if (!W) return h + '<div class="box"><div class="none">' + (D.now ? 'Loading your tasks' : 'Your tasks will show up here soon.') + '</div></div>' + full;
+  if (W.err) return h + '<div class="note"><span>' + esc(W.err) + '</span></div>' + full;
+  var l = sorted(), G = [['Please check', function (t) { return t.check; }], ['To do', function (t) { return !t.check && t.mine && t.stage !== 'Review'; }], ['You help with', function (t) { return !t.check && !t.mine; }], ['Being checked', function (t) { return !t.check && t.mine && t.stage === 'Review'; }]];
+  return h + (W.positions && W.positions.length ? '<p class="help">' + esc(W.positions.join(', ')) + '</p>' : '') + (l.length ? G.map(function (g) { var x = l.filter(g[1]); return x.length ? '<h2>' + g[0] + '</h2><div class="box">' + x.map(task).join('') + '</div>' : ''; }).join('') : '<div class="box"><div class="none">Nothing open. Enjoy your day.</div></div>') + (W.done ? '<p class="help">' + many(W.done, 'task') + ' done in the last 30 days.</p>' : '') + full;
+}
+/** A CA team: one starts, the others scan, the rows of the Activity Sheet are written once. */
+function caTeam() {
+  var c = C.ca; if (!c) return ''; return '<h2>Team ' + esc(c.team) + '</h2>' + c.open.map(function (m) { return '<div class="box"><div class="row"><div><b>' + esc(m.type) + '</b><small>' + esc(m.note + ', ' + m.hours + ' h') + '</small></div><span class="tag g">' + m.came.length + ' here</span></div><div class="row"><small>' + esc(m.came.join(', ')) + '</small></div><div class="row"><button class="btn" data-meet="qr" data-id="' + m.id + '">Show the code</button><button class="btn main" data-meet="end" data-id="' + m.id + '">Finish</button></div></div>'; }).join('') +
+    '<button class="btn main wide" data-sheet="meet" style="margin-top:10px">Start a team meeting or work</button><p class="help">The others scan your code. The rows go into the Activity Sheet by themselves.</p>';
+}
+function needQr(f) { if (window.AuraQR) return f(); var s = document.createElement('script'); s.src = 'portal/qr.js'; s.onload = f; document.head.appendChild(s); }
+function join() {
+  var r = read(), key = K || (r && r.k) || ''; main.innerHTML = head() + '<section class="ci id"><i></i><i></i><i></i><i></i><h1>Team check-in</h1></section><div class="msg wait" role="status" id="jm">' + (key ? 'One moment.' : 'Open My Aura on this phone once with your own link. Then scan the code again.') + '</div><p class="foot"><a href="./">Open my page</a></p>'; if (!key) return;
+  send('mpMeetJoin', [key, A.tm, A.t]).then(function (x) { $('#jm').className = 'msg ' + (x.ok ? 'ok' : 'err'); $('#jm').textContent = x.msg; }, function (e) { $('#jm').className = 'msg err'; $('#jm').textContent = e.message; });
+}
+function team() {
+  var h = '<h2 style="margin-top:4px">My team</h2>', p = function (x) { return '<div class="row"><div><b>' + esc(x.name) + '</b><small>' + esc(x.stage) + '</small></div>' + (x.me ? '<span class="tag g">You</span>' : '') + '</div>'; };
+  if (!C) return h + '<div class="box"><div class="none">' + (D.now ? 'Loading your team' : 'Your team will show up here soon.') + '</div></div>';
+  if (C.err) return h + '<div class="note"><span>' + esc(C.err) + '</span></div>';
+  if (!C.wing && C.ca) return caTeam(); if (!C.wing) return h + '<div class="box"><div class="none">You are not in a wing yet. HR will place you.</div></div>';
+  return '<h2 style="margin-top:4px">' + esc(C.wing) + '</h2><p class="help">' + many(C.n, 'active member') + '</p>' + caTeam() + (C.lead.length ? '<h2>Ask them first</h2><div class="box">' + C.lead.map(p).join('') + '</div>' : '') + (C.people.length ? '<h2>In your wing</h2><div class="box">' + C.people.map(p).join('') + '</div>' : '');
+}
+/** The button acts at once; the server's answer replaces the task. */
+function taskDo(a, id, p) { return send('mpTaskAct', [K, a, id, p || {}]).then(function (x) { if (x.ok && x.task && W) { W.tasks = W.tasks.map(function (t) { return t.id === id ? x.task : t; }); keep(); } return x; }); }
+/** Consent first. After that one small question at a time. */
+function asking() {
+  var c = D.consent, q = D.question;
+  if (c && c.ask) return '<h2>First, your permission</h2><div class="box pad"><b>' + (c.mine ? 'Our text has changed. Please read it again.' : 'May we keep your record?') + '</b><br><span class="mute">Three short answers. You can change them any day.</span><button class="btn main wide" style="margin-top:12px" data-sheet="consent">Read and answer</button></div>';
+  if (!q) return '';
+  var y = 'style="margin-top:12px"', o = q.options || [];
+  return '<h2>One small question</h2><form class="box pad" data-form="question" novalidate><b id="qt">' + esc(q.text) + '</b>' +
+    (q.kind === 'some' ? '<div class="pick" role="group" aria-labelledby="qt">' + o.map(function (x) { return '<button type="button" data-pick="' + esc(x) + '" aria-pressed="false">' + esc(x) + '</button>'; }).join('') + '</div>' :
+      q.kind === 'one' ? '<select name="value" aria-labelledby="qt" ' + y + '><option value="">Choose</option>' + o.map(function (x) { return '<option>' + esc(x) + '</option>'; }).join('') + '</select>' :
+      q.kind === 'person' ? '<label for="q1">Name and relation</label><input id="q1" name="name" maxlength="80" placeholder="Name, mother"><label for="q2">Phone</label><input id="q2" name="phone" inputmode="tel" placeholder="01XXXXXXXXX">' :
+      '<input name="value" aria-labelledby="qt" ' + y + (q.kind === 'date' ? ' type="date" max="' + today() + '"' : ' maxlength="80"') + '>') +
+    '<div class="msg" role="status"></div><div class="end"><button class="btn" type="button" data-do="later">Later</button><button class="btn main">Save</button></div></form>';
+}
+/** An open vote and rules that are new. They stand on a page of their own. */
+function house() {
+  var h = D.house; if (!h || (!h.vote && !h.rules)) return '';
+  return '<h2>' + (h.vote ? 'Your vote' : 'Rules to read') + '</h2><div class="box pad"><b>' + esc(h.vote || (h.rules === 1 ? 'One rule is new or has changed.' : num(h.rules) + ' rules are new or have changed.')) + '</b><br><span class="mute">' + (h.vote ? 'Your vote is secret. It takes two minutes.' : 'Please read and tick.') + '</span><a class="btn main wide" style="margin-top:12px;display:block;text-align:center;text-decoration:none" href="house.html">' + (h.vote ? 'Vote now' : 'Read now') + '</a></div>';
 }
 /** Leave the member asked for: what is open, and what was decided in the last month. */
 function leaves() {
@@ -260,15 +353,38 @@ function journey() {
   return '<h2 style="margin-top:4px">Your journey</h2><div class="box">' + (D.journey.length ? '<ol class="tl">' + D.journey.map(function (j) { return '<li><b>' + esc(j.event === 'Join' ? 'Joined as ' + j.to : j.event === 'Renewal' ? 'Core Member term renewed' : j.event === 'Term end' ? 'Core Member term ended' : 'Became ' + j.to) + '</b><small>' + esc(dayText(j.day)) + '</small></li>'; }).join('') + '</ol>' : '<div class="none">Your journey starts here.</div>') + '</div>' +
     '<h2>Recognition</h2><div class="box">' + (D.recs.map(function (r) { return '<div class="row"><div><b>' + esc(r.title) + '</b>' + (r.itemNo ? '<small>' + esc(r.itemNo) + '</small>' : '') + '</div>' + status(r.status) + '</div>'; }).join('') || '<div class="none">Awards and certificates you receive will show up here.</div>') + '</div>';
 }
+function training() {
+  return (D.training || []).map(function (t) { return '<h2>' + esc(t.title) + '</h2><div class="box">' + t.mods.map(function (m) {
+    var past = m.day && m.day <= today(), w = m.work, b = m.task && past && w !== 'Done' ? '<button class="btn" data-train="' + esc(t.id) + '" data-n="' + m.n + '">' + (w === 'Handed in' ? 'Change' : 'Hand in') + '</button>' : '';
+    return '<div class="row"><div><b>' + esc(m.name) + '</b><small>' + esc([m.day ? dayText(m.day) : '', past ? '' : m.from, past ? '' : m.place].filter(String).join(', ')) + (m.task && past ? '<br>' + esc(w === 'Done' ? 'Work accepted' : w === 'Handed in' ? 'Work handed in' : w === 'Again' ? 'Please do it again: ' + m.note : 'Work until ' + dayText(m.due)) : '') + '</small></div>' + (b || (m.came ? '<span class="tag g">Present</span>' : past ? '<span class="tag w">Not there</span>' : '')) + '</div>'; }).join('') +
+    '<div class="row"><div><b>' + (t.ok ? 'Certificate earned' : 'Your certificate') + '</b><small>' + t.full + ' of ' + t.must + ' modules, with session and work</small></div>' + (t.before !== null ? '<span class="mute">' + 'Test ' + t.before + (t.after !== null ? ' → ' + t.after : '') + '</span>' : '') + '</div></div>'; }).join('');
+}
+/* ---------- volunteer passport: one link for applications, only when the member makes it ---------- */
+function passport() {
+  var p = D.pass; if (!p || (!p.on && !p.can)) return '';
+  return '<h2>Volunteer passport' + (p.on ? '<button data-sheet="pass">Change</button>' : '') + '</h2><div class="box pad">' + (p.on ? '<p class="mute" style="margin:0 0 12px">Whoever has this link sees your verified hours and roles until ' + esc(dayText(p.until)) + '. No phone, no email.</p><a class="btn" href="' + esc(p.link) + '" target="_blank" rel="noopener">Open</a> <button class="btn" data-copypass>Copy the link</button> <button class="btn" data-stoppass>Stop it</button>' : '<p class="mute" style="margin:0 0 12px">One link with your verified hours and roles, for a job, a scholarship or a university.</p><button class="btn" data-sheet="pass">Make my passport</button>') + '</div>';
+}
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('[data-whats],[data-copypass],[data-stoppass]'); if (!b) return;
+  if ('copypass' in b.dataset) return navigator.clipboard.writeText(D.pass.link).then(function () { b.textContent = 'Copied'; });
+  if ('stoppass' in b.dataset && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Press again to stop it'; return; }
+  b.disabled = true; ('stoppass' in b.dataset ? ask('mpPassStop', [K]).then(function (x) { D.pass = { on: false, can: true }; return x; }) : ask('mpWhats', [K, !!b.dataset.whats]).then(function (x) { if (x.ok) D.whats = { yes: x.yes }; return x; })).then(function () { draw(); }, function (x) { b.disabled = false; b.textContent = x.message; });
+});
 function me() {
   var dark = document.documentElement.getAttribute('data-aura') === 'dark', up = D.updates || [];
   function r(a, b) { return '<div class="row"><span class="mute">' + a + '</span><b style="text-align:right">' + esc(b || 'Not on record') + '</b></div>'; }
-  return '<h2 style="margin-top:4px">My details<button data-sheet="update">Ask for a change</button></h2><div class="box">' + r('Member ID', D.id) + r('Institution', D.institution) + r('Phone', D.phone) + r('Email', D.email) + '</div>' +
+  var certs = D.certs || [], asks = D.asks || [];
+  return '<div class="seg" style="margin-bottom:4px"><button data-go="journey">My journey</button><button data-sheet="leave">Ask for leave</button>' + (D.now ? '<button data-sheet="askhr">Ask HR</button>' : '') + (D.cases ? '<button data-sheet="case">Something is wrong</button>' : '') + '</div>' + training() +
+    (certs.length ? '<h2>My certificates</h2><div class="box">' + certs.map(function (c) { return '<div class="row"><div><b>' + esc(c.type) + '</b><small>' + esc([c.about, dayText(c.day)].filter(String).join(', ')) + '</small></div><a class="btn" href="' + esc(c.link) + '" target="_blank" rel="noopener">Open</a></div>'; }).join('') + '</div>' : '') +
+    (asks.length ? '<h2>You asked HR</h2><div class="box">' + asks.map(function (a) { return '<div class="row"><div><b>' + esc(a.kind) + '</b><small>' + esc(a.text) + (a.answer ? '<br>' + esc(a.answer) : '') + '</small></div><span class="tag ' + (a.state === 'Done' ? 'g' : 'w') + '">' + esc(a.state === 'Open' ? 'Waiting' : a.state) + '</span></div>'; }).join('') + '</div>' : '') +
+    '<h2>My details<button data-sheet="update">Ask for a change</button></h2><div class="box">' + r('Member ID', D.id) + r('Institution', D.institution) + r('Phone', D.phone) + r('Email', D.email) + '</div>' +
     (up.length ? '<h2>Changes you asked for</h2><div class="box">' + up.map(function (u) { return '<div class="row"><div><b>' + esc(u.field) + '</b><small>' + esc(dayText(u.day)) + '</small></div>' + status(u.status) + '</div>'; }).join('') + '</div>' : '') +
     '<h2>Blood<button data-sheet="blood">I donated</button></h2><div class="box">' + r('Blood group', D.blood) + r('Donations', String(D.donations)) + (D.lastDon ? r('Last donated', D.lastDon) : '') + r(D.canDonate ? 'Next donation' : 'You can donate again from', D.canDonate ? 'You can donate now' : D.nextDon) + '</div>' +
-    '<h2>This device</h2><div class="box"><div class="row"><div><b>Dark colours</b><small>Easier on the eyes at night</small></div><button class="btn" data-do="theme" aria-pressed="' + dark + '">' + (dark ? 'Turn off' : 'Turn on') + '</button></div>' +
+    (D.consent && D.consent.mine ? '<h2>My consent<button data-sheet="consent">Change</button></h2><div class="box">' + r('Keep my record', D.consent.mine.keep) + r('Publish my photos', D.consent.mine.photos) + r('AI may help', D.consent.mine.ai) + (D.consent.minor ? r('Paper from a parent', D.consent.paper ? 'HR has it' : 'HR waits for it') : '') + '</div>' : '') +
+    '<h2>This device</h2><div class="box"><div class="row"><div><b>Language</b><small lang="bn">বাংলা বা English</small></div><button class="btn" data-do="lang" data-keep>' + (LANG === 'bn' ? 'English' : 'বাংলা') + '</button></div><div class="row"><div><b>Dark colours</b><small>Easier on the eyes at night</small></div><button class="btn" data-do="theme" aria-pressed="' + dark + '">' + (dark ? 'Turn off' : 'Turn on') + '</button></div>' +
       '<div class="row"><div><b>Remembered here</b><small>Your page opens on this device without the link. Using someone else’s phone? Forget it.</small></div><button class="btn" data-do="forget">Forget</button></div>' +
       '<div class="row"><div><b>Open it in one tap</b><small>In your browser menu, choose Add to Home screen.</small></div></div></div>' +
+    passport() + (D.whats ? '<h2>WhatsApp<button data-whats="' + (D.whats.yes ? '' : '1') + '">' + (D.whats.yes ? 'Stop' : 'Turn on') + '</button></h2><div class="box pad"><p class="mute" style="margin:0">' + (D.whats.yes ? 'You get reminders by WhatsApp too.' : 'Get a reminder the evening before an event you said yes to.') + '</p></div>' : '') +
     '<h2>My link</h2><div class="box pad"><p class="mute" style="margin:0 0 12px">This page opens with your personal link. Please do not share it. If someone else may have it, get a new one: the old link stops at once.</p><button class="btn red" data-sheet="newlink">Get a new link</button></div>';
 }
 
@@ -289,6 +405,38 @@ var F = {
     run: function (v) { return send('mpRsvp', [K, F.cannot.act, 'No', v.why]).then(function (x) { if (x.ok) (D.upcoming || []).forEach(function (u) { if (u.id === F.cannot.act) u.answer = 'No'; }); return x; }); } },
   feedback: { title: 'Thank you for telling us', ok: 'Send', body: function () { return '<p class="help">You chose ' + F.feedback.n + ' of 5. Write a line if you like.</p><label for="f1">What was good? <em>(optional)</em></label><textarea id="f1" name="good" maxlength="600"></textarea><label for="f2">What could be better? <em>(optional)</em></label><textarea id="f2" name="better" maxlength="600"></textarea>'; },
     run: function (v) { return send('mpFeedback', [K, F.feedback.act, { rating: F.feedback.n, good: v.good, better: v.better }]).then(function (x) { if (x.ok) D.ask = (D.ask || []).filter(function (a) { return a.id !== F.feedback.act; }); return x; }); } },
+  consent: { title: 'Your permission', ok: 'Save',
+    on: function (f) { Array.prototype.forEach.call(f.querySelectorAll('input[type=hidden]'), function (i) { i.onchange = function () { Array.prototype.forEach.call(i.nextElementSibling.children, function (b) { b.setAttribute('aria-pressed', b.dataset.v === i.value); }); }; }); },
+    body: function () { var c = D.consent, m = c.mine || {};
+      function ask(k, t) { return '<p id="c_' + k + '" style="margin:16px 0 0;font-weight:700">' + t + '</p><input type="hidden" name="' + k + '" value="' + esc(m[k] || '') + '"><div class="rs" role="group" aria-labelledby="c_' + k + '">' + ['Yes', 'No'].map(function (v) { return '<button type="button" data-yn="' + k + '" data-v="' + v + '" aria-pressed="' + (m[k] === v) + '">' + (v === 'Yes' ? 'হ্যাঁ, Yes' : 'না, No') + '</button>'; }).join('') + '</div>'; }
+      return '<div class="law" lang="bn">' + esc(c.bn).replace(/\n+/g, '<br><br>') + '</div><details><summary>Read it in English</summary><div class="law">' + esc(c.en).replace(/\n+/g, '<br><br>') + '</div></details>' +
+        (c.dob ? '' : ask('under', 'আপনার বয়স কি ১৮-এর কম?<br>Are you under 18?')) + ask('keep', 'সদস্যপদের কাজে আমার তথ্য রাখা যাবে।<br>The Aura may keep my record for membership.') + ask('photos', 'কাজের ছবি ও নাম প্রকাশ করা যাবে।<br>My photos and name from activities may be published.') + ask('ai', 'নাম ও ফোন ঢেকে AI আমার তথ্য নিয়ে সাহায্য করতে পারবে।<br>AI may help with my record, with my name and phone hidden.'); },
+    run: function (v) { if (!v.keep || !v.photos || !v.ai || (!D.consent.dob && !v.under)) throw err('Please answer every question.'); v.version = D.consent.version;
+      return send('mpConsent', [K, v]).then(function (x) { if (x.ok) { D.consent.ask = false; D.consent.mine = { keep: v.keep, photos: v.photos, ai: v.ai, day: today() }; if (v.under) D.consent.minor = v.under === 'Yes'; } return x; }); } },
+  question: { run: function (v) { var q = D.question, a = q.kind === 'some' ? Array.prototype.map.call(document.querySelectorAll('[data-pick][aria-pressed=true]'), function (b) { return b.dataset.pick; }) : q.kind === 'person' ? { name: v.name, phone: phone(v.phone) } : v.value;
+      if (q.kind === 'person' ? !a.name || !a.phone : !a || !a.length) throw err(q.kind === 'person' ? 'Write a name and an 11-digit phone number.' : 'Please answer first.'); return send('mpAnswer', [K, q.field, a]); } },
+  meet: { title: 'Team meeting or work', ok: 'Start', body: function () { var c = C.ca, o = function (l) { return l.map(function (x) { return '<option>' + esc(x) + '</option>'; }).join(''); }; return '<label for="f1">What is it?</label><select id="f1" name="type">' + o(c.types) + '</select><label for="f2">What do you do?</label><input id="f2" name="note" maxlength="160" placeholder="Planning the campaign, dividing the work"><label for="f3">Hours</label><select id="f3" name="hours">' + o(c.hours) + '</select><label for="f4">Where</label><select id="f4" name="mode">' + o(c.modes) + '</select><label for="f5">Place <em>(optional)</em></label><input id="f5" name="place" maxlength="100"><label for="f6">Link to a photo or notes <em>(optional)</em></label><input id="f6" name="proof" inputmode="url">'; },
+    run: function (v) { return send('mpMeetStart', [K, v]).then(function (x) { if (x.ok) { C.ca.open.unshift(x.meeting); keep(); } return x; }); } },
+  meetend: { title: 'Who was there?', ok: 'Finish and write the rows', body: function () { var m = F.m; return C.ca.names.map(function (n) { return '<label class="row" style="font-weight:600;margin:0"><span>' + esc(n) + '</span><input type="checkbox" data-came value="' + esc(n) + '" style="width:22px;min-height:22px"' + (m.came.indexOf(n) >= 0 ? ' checked' : '') + '></label>'; }).join('') + '<p class="help">Tick those who were there but have no phone.</p>'; },
+    run: function () { var l = Array.prototype.map.call(sheetBox.querySelectorAll('[data-came]:checked'), function (b) { return b.value; }); return send('mpMeetEnd', [K, F.m.id, l]).then(function (x) { if (x.ok) { C.ca.open = C.ca.open.filter(function (m) { return m.id !== F.m.id; }); keep(); } return x; }); } },
+  meetqr: { title: 'Scan to check in', ok: 'Copy the link', body: function () { return '<div style="text-align:center">' + AuraQR.svg(F.m.link, 260) + '</div><p class="help">Scan it with the camera, or send the link in the team chat.</p>'; }, run: function () { return navigator.clipboard.writeText(F.m.link).then(function () { return { ok: true, msg: 'Copied.' }; }); } },
+  askhr: { title: 'Ask HR', ok: 'Send to HR', body: function () { return '<label for="f1">What do you need?</label><select id="f1" name="kind"><option value="Correction">A correction, for example my attendance</option><option value="Letter">A letter or a certificate</option><option>Something else</option></select><label for="f2">Tell us more</label><textarea id="f2" name="text" maxlength="1000" placeholder="Which activity, which day, or who needs the letter and by when"></textarea>'; },
+    run: function (v) { if (v.text.length < 8) throw err('Write one or two lines, so HR can help at once.'); return send('mpAsk', [K, v]).then(function (x) { if (x.ok && x.id) (D.asks = D.asks || []).unshift({ id: x.id, day: today(), kind: v.kind, text: v.text, state: 'Open', answer: '' }); return x; }); } },
+  train: { title: 'Hand in your work', ok: 'Hand in', body: function () { return '<p class="help">' + esc(F.m.task) + '</p><label for="f1">Link to the work <em>(optional)</em></label><input id="f1" name="link" inputmode="url" placeholder="https://drive.google.com/"><label for="f2">Or write it here <em>(optional)</em></label><textarea id="f2" name="text" maxlength="3000"></textarea>'; },
+    run: function (v) { if (v.link && !/^https:\/\//.test(v.link)) throw err('The link must start with https://'); if (!v.link && v.text.length < 10) throw err('Add a link, or write your work here.'); var m = F.m; return send('mpTrainWork', [K, F.tid, m.n, v]).then(function (x) { if (x.ok) m.work = 'Handed in'; return x; }); } },
+  // A complaint. Nothing of it is kept on this device: neither the text nor the code.
+  'case': { title: 'Something is wrong', ok: 'Send it safely', secret: true,
+    body: function () { return '<div class="law"><b lang="bn">বিপদে থাকলে এখনই ফোন করুন: ৯৯৯। নারী ও শিশু নির্যাতন: ১০৯।</b><br><a href="tel:999">Call 999</a>, <a href="tel:109">call 109</a></div><p class="help">Only the few people who handle it can read this. Whoever it is about does not see it. No AI reads it.</p><button type="button" class="btn" data-sheet="casesee">I have a number and a code</button><label for="f1">What is it about?</label><select id="f1" name="kind"><option value="quarrel">A quarrel or a misunderstanding</option><option value="rules">Rules broken, bullying, or money</option><option value="safety">Harassment, violence, or the safety of a child</option></select><label for="f2">What happened?</label><textarea id="f2" name="text" rows="6" maxlength="5000" placeholder="Bangla or English. When, where, what."></textarea><label for="f3">Who is it about? <em>(optional)</em></label><input id="f3" name="about" maxlength="300"><div id="cp"></div><label for="f4">Your name</label><select id="f4" name="named"><option value="">Send it without my name</option><option value="1">Write my name, only they see it</option></select>'; },
+    on: function (f) { ask('mpCaseInfo', [K]).then(function (x) { var b = $('#cp', f); if (b && x.people.length) b.innerHTML = '<details><summary>Is it about one of the people who handle complaints?</summary>' + x.people.map(function (p) { return '<label class="row" style="font-weight:600;margin:0"><span>' + esc(p[1]) + '</span><input type="checkbox" data-who="' + p[0] + '" style="width:22px;min-height:22px"></label>'; }).join('') + '<p class="help">Tick the person. Then others get it.</p></details>'; }, function () {}); },
+    run: function (v) { if (v.text.length < 10) throw err('Write a few words about what happened.'); v.named = v.named === '1'; v.people = Array.prototype.map.call(sheetBox.querySelectorAll('[data-who]:checked'), function (i) { return Number(i.dataset.who); });
+      return send('mpCaseNew', [K, v]).then(function (x) { if (x.ok) setTimeout(function () { var f = $('form', sheetBox); if (f) f.innerHTML = '<p>We have it. You hear the first answer within 24 hours' + (x.level === 'Urgent' ? ', and people look at it today' : '') + '.</p><div class="law"><b>Take a picture of this or write it down</b><br>Number <b style="font-size:20px">' + esc(x.id) + '</b><br>Code <b style="font-size:20px">' + esc(x.code) + '</b></div><p class="help">Only with both you can read the answer. We cannot find the code again for you.</p><div class="end"><button class="btn main" type="button" data-do="close">I have it</button></div>'; }, 60); return x; }); } },
+  casesee: { title: 'Your case', ok: 'Open', secret: true, body: function () { return '<label for="f1">Number</label><input id="f1" name="id" autocomplete="off" autocapitalize="characters" placeholder="G-"><label for="f2">Code</label><input id="f2" name="code" autocomplete="off" autocapitalize="characters" placeholder="ABCDE-FGHJK">'; },
+    run: function (v) { if (!v.id || !v.code) throw err('Write the number and the code.'); return ask('mpCaseSee', [K, v.id, v.code]).then(function (x) { setTimeout(function () { seen(v, x); }, 0); return { ok: true, msg: ' ' }; }); } },
+  casesay: { title: 'Your case', ok: 'Send', secret: true, body: function () { return ''; }, run: function (v) { var c = F.c, o = { what: v.what || 'say', text: v.text }; if (o.what !== 'fine' && v.text.length < 4) throw err('Write a few words.'); return send('mpCaseSay', [K, c.id, c.code, o]); } },
+  tasksubmit: { title: 'Send your work', ok: 'Send', body: function () { return '<p class="help">' + esc(F.t.title) + '. ' + (F.t.checker ? 'Goes to ' + esc(F.t.checker) + ' for checking.' : '') + '</p><label for="f1">Link to the work <em>(optional)</em></label><input id="f1" name="proof" inputmode="url" placeholder="https://drive.google.com/"><label for="f2">Hours spent <em>(optional)</em></label><input id="f2" name="hours" inputmode="decimal" placeholder="3"><label for="f3">Note <em>(optional)</em></label><textarea id="f3" name="note"></textarea>'; },
+    run: function (v) { v.hours = v.hours.replace(',', '.'); if (v.proof && !/^https:\/\//.test(v.proof)) throw err('The link must start with https://'); if (v.hours && !(Number(v.hours) >= 0 && Number(v.hours) <= 500)) throw err('Enter the hours as a number, like 2 or 1.5.'); return taskDo('submit', F.t.id, v); } },
+  taskblock: { title: 'What is stopping you?', ok: 'Tell my leader', body: function () { return '<p class="help">' + esc(F.t.title) + '</p><label for="f1">The problem</label><textarea id="f1" name="reason" placeholder="The venue has not replied, or I have an exam that week"></textarea><p class="help">Your leader gets an email right away.</p>'; },
+    run: function (v) { if (v.reason.length < 5) throw err('Describe the problem in a few words.'); return taskDo('block', F.t.id, v); } },
   claim: { title: 'Share work you did', ok: 'Send to HR', body: function () { return '<label for="f1">What did you do?</label><textarea id="f1" name="task" maxlength="1000" placeholder="e.g. Designed the poster for the winter clothes drive"></textarea><div class="two"><div><label for="f2">Date</label><input id="f2" name="date" type="date" max="' + today() + '" value="' + today() + '"></div><div><label for="f3">Hours</label><input id="f3" name="hours" inputmode="decimal" placeholder="3"></div></div><label for="f4">Link to the work <em>(optional)</em></label><input id="f4" name="link" inputmode="url" placeholder="https://">'; },
     run: function (v) {
       if (v.task.length < 5) throw err('Describe the work in a few words.'); v.hours = v.hours.replace(',', '.'); if (!(Number(v.hours) > 0)) throw err('Enter the hours as a number, like 2 or 1.5.');
@@ -312,20 +460,29 @@ var F = {
     } },
   blood: { title: 'I donated blood', ok: 'Tell HR', body: function () { return '<label for="f1">Date</label><input id="f1" name="date" type="date" max="' + today() + '" value="' + today() + '"><label for="f2">Hospital or place</label><input id="f2" name="place" maxlength="200" placeholder="e.g. Dhaka Medical College Hospital">'; },
     run: function (v) { if (!v.date || v.date > today()) throw err('Enter the date you donated.'); return send('mpDonation', [K, v]).then(function (x) { if (x.ok) setTimeout(function () { load(true); }, 400); return x; }); } },
+  pass: { title: 'Volunteer passport', ok: 'Save', body: function () { var p = D.pass || {}, on = p.on; return '<p class="help">It shows your name, your verified hours, your roles and your steps in The Aura.</p><label class="row" style="justify-content:flex-start;gap:12px;font-weight:600;margin:0"><input type="checkbox" name="skills" style="width:22px;height:22px;flex:none"' + (!on || p.skills ? ' checked' : '') + '><span>Show my skills</span></label><label class="row" style="justify-content:flex-start;gap:12px;font-weight:600;margin:0"><input type="checkbox" name="certs" style="width:22px;height:22px;flex:none"' + (!on || p.certs ? ' checked' : '') + '><span>Show my certificates</span></label>' + (on ? '<label class="row" style="justify-content:flex-start;gap:12px;font-weight:600;margin:0"><input type="checkbox" name="fresh" style="width:22px;height:22px;flex:none"><span>Make a new link and stop the old one</span></label>' : ''); },
+    run: function () { var f = $('form', sheetBox), c = function (n) { return !!(f.elements[n] && f.elements[n].checked); }; return send('mpPassMake', [K, { skills: c('skills'), certs: c('certs'), fresh: c('fresh') }]).then(function (x) { if (x.ok) D.pass = x.pass; return x; }); } },
   newlink: { title: 'Get a new link', ok: 'Email me a new link', body: function () { return '<p>The link you use now will stop working at once. A new one goes to ' + esc(D.email || 'the email on your record') + '.</p><p class="help">If that email is wrong, ask HR to change it first.</p>'; },
     run: function () { return send('mpNewLink', [K]).then(function (x) { if (x.ok) forget(); return x; }); } }
 };
 var back = null, cur = '';
+function seen(v, x) {
+  F.c = v; openSheet('casesay'); var f = $('form', sheetBox), end = $('.end', f), d = document.createElement('div');
+  d.innerHTML = '<p><b>' + esc(x.state) + '</b>' + (x.due ? '. Answer until ' + esc(dayText(x.due)) : '') + '</p>' + x.say.map(function (s) { return '<div class="law"><small>' + (s.me ? 'You' : 'The Aura') + ', ' + esc(dayText(s.at.slice(0, 10))) + '</small><br>' + esc(s.text).replace(/\n/g, '<br>') + '</div>'; }).join('') +
+    (x.done ? '<div class="law"><b>Decision</b><br>' + esc(x.done.text).replace(/\n/g, '<br>') + '<br><b>Why</b><br>' + esc(x.done.why).replace(/\n/g, '<br>') + '</div>' : '') +
+    (x.state === 'Closed' ? '' : (x.ask ? '<label for="f1">What do you say?</label><select id="f1" name="what"><option value="fine">It is settled now, thank you</option><option value="notfine">It is not settled</option>' + (x.appeal ? '<option value="appeal">I want the Board of Directors to look at it</option>' : '') + '</select>' : '') + '<label for="f2">Do you want to tell us more?</label><textarea id="f2" name="text" maxlength="2000"></textarea>');
+  f.insertBefore(d, f.firstChild); if (x.state === 'Closed') $('.btn.main', end).remove();
+}
 function openSheet(k) {
   var f = F[k]; back = document.activeElement; cur = k;
   sheetBox.innerHTML = '<div class="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="st"><header><h3 id="st">' + f.title + '</h3><button class="x" type="button" data-do="close" aria-label="Close">' + ic('x') + '</button></header>' +
     '<form data-form="' + k + '" novalidate>' + f.body() + '<div class="msg" role="status"></div><div class="end"><button class="btn" type="button" data-do="close">Back</button><button class="btn main">' + f.ok + '</button></div></form></div></div>';
   document.body.classList.add('lock'); var form = $('form', sheetBox); if (f.on) f.on(form);
   var old = drafts[k]; if (old) Object.keys(old).forEach(function (x) { if (form.elements[x]) { form.elements[x].value = old[x]; if (form.elements[x].onchange) form.elements[x].onchange(); } });
-  var first = form.querySelector('input,textarea,select'); if (first && window.innerWidth > 600) first.focus(); else $('.x', sheetBox).focus();
+  var first = form.querySelector('input:not([type=hidden]),textarea,select'); if (first && window.innerWidth > 600) first.focus(); else $('.x', sheetBox).focus();
 }
 function closeSheet() {
-  var f = $('form', sheetBox); if (f && !f.getAttribute('data-done')) drafts[cur] = values(f);
+  var f = $('form', sheetBox); if (f && !f.getAttribute('data-done') && !(F[cur] || {}).secret) drafts[cur] = values(f);
   sheetBox.innerHTML = ''; document.body.classList.remove('lock'); if (back && document.body.contains(back)) back.focus();
   if (cur === 'newlink' && !read() && D === null) { K = ''; landing(); } else if (D && !busy) draw();
 }
@@ -369,23 +526,32 @@ document.addEventListener('submit', function (e) {
   var f = e.target, k = f.getAttribute('data-form'); if (!k) return; e.preventDefault();
   if (k === 'link') return submit(f, function (v) { if (!v.key) throw err('Enter your Member ID, phone number or email.'); return send('mpSendLink', [phone(v.key) || v.key]); }, function () {});
   if (k === 'checkin') return submit(f, checkin.run, function (x, b) { if (x.ok) { var c = $('.ci'); if (c) c.classList.add('ok'); b.textContent = 'Done'; b.disabled = true; } });
-  submit(f, F[k].run, function (x, b) { if (!x.ok) return; delete drafts[k]; f.setAttribute('data-done', 1); b.remove(); $('.end .btn', f).textContent = 'Close'; if (D) keep(); });
+  if (k === 'question') return submit(f, F.question.run, function (x) { if (!x.ok) return; D.question = null; keep(); f.innerHTML = '<b>' + esc(x.msg) + '</b>'; });
+  submit(f, F[k].run, function (x, b) { if (!x.ok) return; delete drafts[k]; f.setAttribute('data-done', 1); b.remove(); var cb = $('.end .btn', f); if (cb) cb.textContent = 'Close'; if (D) keep(); });
 });
 document.addEventListener('click', function (e) {
   if (e.target.classList && e.target.classList.contains('scrim')) return closeSheet();
-  var b = e.target.closest ? e.target.closest('[data-do],[data-sheet],[data-go],[data-filter],[data-rsvp],[data-star],[data-cancel]') : null; if (!b) return;
+  var b = e.target.closest ? e.target.closest('[data-train],[data-do],[data-sheet],[data-go],[data-filter],[data-rsvp],[data-star],[data-cancel],[data-yn],[data-pick],[data-task],[data-meet]') : null; if (!b) return;
   if (b.dataset.cancel) { b.disabled = true; return send('mpLeaveCancel', [K, b.dataset.cancel]).then(function (x) { if (!x.ok) throw new Error(x.msg); (D.leaves || []).forEach(function (l) { if (l.id === b.dataset.cancel) { l.status = 'Cancelled'; l.cancel = false; } }); trouble = ''; draw(); keep(); }).catch(function (e) { trouble = e.message; draw(); }); }
+  if (b.dataset.yn) { var yn = b.parentNode.previousElementSibling; yn.value = b.dataset.v; yn.onchange(); return; }
+  if (b.dataset.pick) { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); return; }
+  if (b.dataset.meet) { var end = b.dataset.meet === 'end', mid = b.dataset.id; b.disabled = true; return ask('mpMeets', [K]).then(function (x) { C.ca = x; F.m = x.open.filter(function (m) { return m.id === mid; })[0]; keep(); draw(); if (!F.m) return; if (end) { delete drafts.meetend; openSheet('meetend'); } else needQr(function () { openSheet('meetqr'); }); }).catch(function (e) { trouble = e.message; draw(); }); }
+  if (b.dataset.task) { var ta = b.dataset.task, tt = ((W && W.tasks) || []).filter(function (t) { return t.id === b.dataset.id; })[0]; if (!tt) return; if (F[ta]) { F.t = tt; delete drafts[ta]; return openSheet(ta); }
+    b.disabled = true; if (ta === 'progress') { tt.progress = Number(b.dataset.p); draw(); } return taskDo(ta, tt.id, { progress: Number(b.dataset.p) || 0 }).then(function (x) { if (!x.ok) throw new Error(x.msg); trouble = ''; draw(); }).catch(function (e) { trouble = e.message; asked.tasks = 0; draw(); }); }
+  if (b.dataset.train) { var tr = D.training.filter(function (t) { return t.id === b.dataset.train; })[0]; F.tid = tr.id; F.m = tr.mods.filter(function (m) { return m.n === Number(b.dataset.n); })[0]; delete drafts.train; return openSheet('train'); }
   if (b.dataset.rsvp) return rsvp(b.dataset.act, b.dataset.rsvp);
   if (b.dataset.star) { delete drafts.feedback; F.feedback.act = b.dataset.act; F.feedback.n = Number(b.dataset.star); return openSheet('feedback'); }
   if (b.dataset.sheet) return openSheet(b.dataset.sheet);
   if (b.dataset.go) { location.hash = b.dataset.go; return; }
   if (b.dataset.filter) { filter = b.dataset.filter; return draw(); }
   var k = b.dataset.do;
-  if (k === 'refresh') { trouble = ''; load(true); }
+  if (k === 'refresh') { trouble = ''; asked = {}; load(true); }
   if (k === 'again') begin();
   if (k === 'close') closeSheet();
+  if (k === 'later') { var ql = D.question; D.question = null; draw(); keep(); send('mpAnswer', [K, ql.field, null]).catch(function () {}); }
   if (k === 'notme') checkin.notme();
   if (k === 'copy') { var old = b.innerHTML, tell = function (t) { b.textContent = t; setTimeout(function () { b.innerHTML = old; }, 1400); }; if (navigator.clipboard) navigator.clipboard.writeText(D.id).then(function () { tell('Copied'); }, function () {}); }
+  if (k === 'lang') { LANG = LANG === 'bn' ? 'en' : 'bn'; try { localStorage.setItem('aura_lang', LANG); } catch (x) {} document.documentElement.lang = LANG; draw(); }
   if (k === 'theme') { var dark = document.documentElement.getAttribute('data-aura') === 'dark'; if (dark) document.documentElement.removeAttribute('data-aura'); else document.documentElement.setAttribute('data-aura', 'dark'); try { localStorage.setItem('aura_theme', dark ? 'light' : 'dark'); } catch (x) {} $('meta[name=theme-color]').content = dark ? '#F2F6F4' : '#0B1411'; draw(); }
   if (k === 'forget') { forget(); K = ''; history.replaceState(null, '', location.pathname); landing(); }
 });
@@ -401,8 +567,27 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 setInterval(function () { if (!document.hidden && !busy) sync(); }, 60000);
 var wf = document.getElementById('webfont'); if (wf.sheet) wf.media = 'all'; else wf.onload = function () { wf.media = 'all'; };
 
+/* ---------- Bangla. Words are exchanged after drawing, so every page has one source. A text without a line here stays English. ---------- */
+var BN = { 'Today': 'আজ', 'Tasks': 'কাজ', 'Events': 'ইভেন্ট', 'Team': 'টিম', 'Me': 'আমি', 'Share work you did': 'করা কাজ জানান', 'My tasks': 'আমার কাজ', 'I donated blood': 'রক্ত দিয়েছি', 'I need leave': 'ছুটি দরকার', 'Update my details': 'তথ্য বদলান', 'Coming up': 'সামনে যা আছে', 'Required': 'আসতেই হবে', 'On leave': 'ছুটিতে', 'I am coming': 'আসব', 'Maybe': 'হয়তো', 'I cannot': 'পারব না', 'Since you joined': 'যোগ দেওয়ার পর থেকে', 'Points': 'পয়েন্ট', 'Volunteer hours': 'কাজের ঘণ্টা', 'Participation': 'অংশগ্রহণ', 'Duties done': 'দায়িত্ব পালন', 'Latest activities': 'শেষ কাজগুলো', 'See all': 'সব দেখুন', 'No activities yet this month': 'এ মাসে এখনো কোনো কাজ নেই',
+  'Present': 'উপস্থিত', 'Late': 'দেরি', 'Absent': 'অনুপস্থিত', 'Leave': 'ছুটি', 'Pending': 'অপেক্ষায়', 'Approved': 'অনুমোদিত', 'Rejected': 'বাতিল', 'Issued': 'দেওয়া হয়েছে', 'Waiting': 'অপেক্ষায়', 'Done': 'শেষ', 'Your tasks': 'আপনার কাজ', 'New': 'নতুন', 'Stuck': 'আটকে আছে', 'Being checked': 'দেখা হচ্ছে', 'Please check': 'দেখে দিন', 'To do': 'করতে হবে', 'You help with': 'সাহায্য করছেন', 'Accept': 'নিলাম', 'It is done': 'শেষ করেছি', 'I am stuck': 'আটকে গেছি', 'It goes on': 'আবার চলছে', 'Details': 'বিস্তারিত', 'Nothing open. Enjoy your day.': 'কোনো কাজ বাকি নেই।', 'Loading your tasks': 'কাজ আনা হচ্ছে', 'Loading your team': 'টিম আনা হচ্ছে', 'My team': 'আমার টিম', 'Ask them first': 'আগে এঁদের জিজ্ঞেস করুন', 'In your wing': 'আপনার উইংয়ে', 'You': 'আপনি',
+  'Activities': 'কাজ ও ইভেন্ট', 'Nothing here.': 'এখানে কিছু নেই।', 'Work outside activities': 'ইভেন্টের বাইরে কাজ', 'Add work': 'কাজ যোগ করুন', 'Your journey': 'আপনার পথচলা', 'My journey': 'আমার পথচলা', 'Recognition': 'স্বীকৃতি', 'Please answer': 'উত্তর দিন', 'Answer': 'উত্তর দিন', 'My certificates': 'আমার সনদ', 'Open': 'খুলুন', 'Ask for leave': 'ছুটি চান', 'Ask HR': 'HR-কে বলুন', 'You asked HR': 'HR-কে বলেছেন', 'Correction': 'সংশোধন', 'Letter': 'চিঠি বা সনদ', 'Something else': 'অন্য কিছু', 'My details': 'আমার তথ্য', 'Ask for a change': 'বদল চান', 'Member ID': 'সদস্য নম্বর', 'Institution': 'প্রতিষ্ঠান', 'Phone': 'ফোন', 'Email': 'ইমেইল', 'Not on record': 'লেখা নেই', 'Blood': 'রক্ত', 'I donated': 'দিয়েছি', 'Blood group': 'রক্তের গ্রুপ', 'Donations': 'কতবার দিয়েছেন', 'Last donated': 'শেষ দিয়েছেন', 'Next donation': 'পরেরবার', 'You can donate now': 'এখন দিতে পারেন', 'You can donate again from': 'আবার দিতে পারবেন',
+  'Something is wrong': 'সমস্যা জানান', 'Send it safely': 'নিরাপদে পাঠান', 'Only the few people who handle it can read this. Whoever it is about does not see it. No AI reads it.': 'যে অল্প কয়জন দেখেন শুধু তাঁরাই পড়তে পারেন। যাঁর বিরুদ্ধে, তিনি দেখেন না। কোনো AI পড়ে না।', 'I have a number and a code': 'আমার নম্বর ও কোড আছে', 'What is it about?': 'কী নিয়ে?', 'A quarrel or a misunderstanding': 'ঝগড়া বা ভুল বোঝাবুঝি', 'Rules broken, bullying, or money': 'নিয়ম ভাঙা, বুলিং বা টাকা', 'Harassment, violence, or the safety of a child': 'হয়রানি, সহিংসতা বা শিশুর নিরাপত্তা', 'What happened?': 'কী হয়েছে?', 'Who is it about?': 'কার সম্পর্কে?', 'Your name': 'আপনার নাম', 'Send it without my name': 'নাম ছাড়া পাঠান', 'Write my name, only they see it': 'নাম থাকুক, শুধু তাঁরা দেখবেন', 'Number': 'নম্বর', 'Code': 'কোড', 'Take a picture of this or write it down': 'ছবি তুলে রাখুন বা লিখে নিন', 'Hand in': 'জমা দিন', 'Hand in your work': 'কাজ জমা দিন', 'Work accepted': 'কাজ গৃহীত', 'Work handed in': 'কাজ জমা হয়েছে', 'Not there': 'ছিলেন না', 'Your certificate': 'আপনার সার্টিফিকেট', 'Certificate earned': 'সার্টিফিকেট অর্জিত', 'Your case': 'আপনার অভিযোগ', 'Decision': 'সিদ্ধান্ত', 'Why': 'কেন',
+  'Ask Aura': 'Aura-কে জিজ্ঞেস করুন', 'Volunteer passport': 'স্বেচ্ছাসেবক পাসপোর্ট', 'Make my passport': 'আমার পাসপোর্ট বানান', 'Copy the link': 'লিংক কপি করুন', 'Stop it': 'বন্ধ করুন', 'Turn on': 'চালু করুন', 'Stop': 'বন্ধ করুন', 'Show my skills': 'আমার দক্ষতা দেখান', 'Show my certificates': 'আমার সার্টিফিকেট দেখান', 'You get reminders by WhatsApp too.': 'WhatsApp-এও রিমাইন্ডার পাবেন।', 'Get a reminder the evening before an event you said yes to.': 'যে ইভেন্টে হ্যাঁ বলেছেন, আগের সন্ধ্যায় রিমাইন্ডার পাবেন।', 'One link with your verified hours and roles, for a job, a scholarship or a university.': 'একটি লিংকে আপনার যাচাই করা ঘণ্টা ও দায়িত্ব: চাকরি, বৃত্তি বা বিশ্ববিদ্যালয়ের জন্য।',
+  'My consent': 'আমার সম্মতি', 'Change': 'বদলান', 'Keep my record': 'তথ্য রাখা', 'Publish my photos': 'ছবি প্রকাশ', 'AI may help': 'AI-এর সাহায্য', 'Yes': 'হ্যাঁ', 'No': 'না', 'This device': 'এই ফোন', 'Language': 'ভাষা', 'Dark colours': 'গাঢ় রং', 'Easier on the eyes at night': 'রাতে চোখে আরাম', 'Turn on': 'চালু করুন', 'Turn off': 'বন্ধ করুন', 'Remembered here': 'এখানে মনে রাখা আছে', 'Forget': 'ভুলে যাও', 'Open it in one tap': 'এক ট্যাপে খুলুন', 'In your browser menu, choose Add to Home screen.': 'ব্রাউজারের মেনু থেকে Add to Home screen বাছুন।', 'My link': 'আমার লিংক', 'Get a new link': 'নতুন লিংক নিন', 'This page opens with your personal link. Please do not share it. If someone else may have it, get a new one: the old link stops at once.': 'এই পাতা আপনার নিজের লিংকে খোলে। কাউকে দেবেন না। অন্য কারও কাছে গেলে নতুন লিংক নিন, পুরোনোটা সঙ্গে সঙ্গে বন্ধ হবে।',
+  'First, your permission': 'আগে আপনার অনুমতি', 'May we keep your record?': 'আপনার তথ্য রাখতে পারি?', 'Three short answers. You can change them any day.': 'তিনটি ছোট উত্তর। যেকোনো দিন বদলানো যায়।', 'Read and answer': 'পড়ে উত্তর দিন', 'Your permission': 'আপনার অনুমতি', 'One small question': 'একটি ছোট প্রশ্ন', 'Later': 'পরে', 'Save': 'রাখুন', 'Send': 'পাঠান', 'Send to HR': 'HR-কে পাঠান', 'Back': 'ফিরে যান', 'Close': 'বন্ধ করুন', 'Name and relation': 'নাম ও সম্পর্ক', 'Choose': 'বাছুন', 'Who should we call in an emergency?': 'জরুরি সময়ে কাকে ফোন করব?', 'When are you mostly free?': 'সাধারণত কখন সময় থাকে?', 'What are you good at?': 'কোন কাজ ভালো পারেন?', 'Where do you live?': 'কোথায় থাকেন?', 'When were you born?': 'জন্মতারিখ কবে?', 'What is your blood group?': 'রক্তের গ্রুপ কী?', 'Which T-shirt size do you wear?': 'টি-শার্টের মাপ কী?', 'What do you study?': 'কী নিয়ে পড়েন?', 'Thank you. It is on your record.': 'ধন্যবাদ। লেখা হয়ে গেছে।',
+  'Your fee': 'আপনার ফি', 'All paid, thank you': 'সব দেওয়া আছে, ধন্যবাদ', 'Paid already? Send the TrxID to the Finance team.': 'দিয়ে দিয়েছেন? TrxID ফাইন্যান্স টিমকে পাঠান।', 'How was it?': 'কেমন হলো?', 'Your name is not saved with your answer.': 'উত্তরের সঙ্গে আপনার নাম রাখা হয় না।', 'Not good': 'ভালো না', 'Great': 'দারুণ', 'Your leave': 'আপনার ছুটি', 'Ask again': 'আবার চান', 'Cancel': 'বাতিল করুন', 'Protecting today, sustaining tomorrow': 'Protecting today, sustaining tomorrow', 'Up to date': 'সব নতুন', 'Checking for news': 'নতুন খবর দেখা হচ্ছে', 'Loading': 'আনা হচ্ছে', 'Try again': 'আবার চেষ্টা করুন', 'Your page at The Aura': 'The Aura-তে আপনার পাতা', 'Send me my link': 'আমার লিংক পাঠান', 'What do you need?': 'কী দরকার?', 'Tell us more': 'একটু খুলে বলুন', 'A correction, for example my attendance': 'সংশোধন, যেমন উপস্থিতি', 'A letter or a certificate': 'চিঠি বা সনদ', 'Send your work': 'কাজ জমা দিন', 'What is stopping you?': 'কোথায় আটকেছেন?', 'The problem': 'সমস্যা', 'Tell my leader': 'লিডারকে জানান', 'Your leader gets an email right away.': 'আপনার লিডার সঙ্গে সঙ্গে ইমেইল পাবেন।', 'Sending. Please keep this page open.': 'পাঠানো হচ্ছে। পাতাটি খোলা রাখুন।' };
+var BNR = [[/^Good morning, (.+)$/, 'শুভ সকাল, $1'], [/^You came to (\d+) of (\d+) .*$/, '$2টির মধ্যে $1টিতে এসেছেন'], [/^([\d.,]+) points? and ([\d.,]+) hours? earned this month$/, 'এ মাসে $1 পয়েন্ট, $2 ঘণ্টা'], [/^Updated (\d+) min ago$/, '$1 মিনিট আগে'], [/^Updated (\d+) h ago$/, '$1 ঘণ্টা আগে'], [/^All (\d+)$/, 'সব $1'], [/^Came (\d+)$/, 'এসেছি $1'], [/^Missed (\d+)$/, 'আসিনি $1'], [/^On leave (\d+)$/, 'ছুটিতে $1'], [/^(\d+) active members?$/, '$1 জন সক্রিয় সদস্য'], [/^৳([\d,]+) is open$/, '৳$1 বাকি']];
+function bn(root) {
+  if (LANG !== 'bn' || !root) return; var w = document.createTreeWalker(root, 4), t, l = [];
+  while ((t = w.nextNode())) l.push(t);
+  l.forEach(function (t) { var x = t.nodeValue.trim(), y; if (!x || (t.parentNode.closest && t.parentNode.closest('script,style,[data-keep]'))) return; y = Object.prototype.hasOwnProperty.call(BN, x) ? BN[x] : ''; if (!y) BNR.some(function (r) { if (r[0].test(x)) { y = x.replace(r[0], r[1]); return true; } }); if (y && y !== x) t.nodeValue = t.nodeValue.replace(x, y); });
+}
+new MutationObserver(function (m) { if (LANG === 'bn') m.forEach(function (x) { Array.prototype.forEach.call(x.addedNodes, function (n) { bn(n.nodeType === 3 ? n.parentNode : n); }); }); }).observe(document.body, { childList: true, subtree: true });
+if (LANG === 'bn') document.documentElement.lang = 'bn';
+if ('serviceWorker' in navigator && !window.AURA_TEST_API && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
+
 function begin() {
-  if (A.id) return checkin();
+  if (A.tm) return join(); if (A.id) return checkin();
   var r = read();
   if (!K && r && r.k) K = r.k;
   if (!K) return landing();
