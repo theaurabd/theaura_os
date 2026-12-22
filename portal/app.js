@@ -362,7 +362,7 @@
   }
   /** Line chart with area, crosshair and tooltip. series: [{name, values, color}] */
   const W_OF = box => Math.max(280, Math.round(box.clientWidth || (box.parentElement && box.parentElement.clientWidth) || 600));
-  function lineChart(box, labels, series, o) {
+  function lineChart(box, labels, series, o) { if (!box) return;
     box.__redraw = () => lineChart(box, labels, series, o);
     o = o || {}; const W = W_OF(box), H = o.h || 220, P = { l: 40, r: 14, t: 12, b: 26 }, fmt = o.fmt || (v => num(v, 0));
     const vals = series.flatMap(s => s.values.filter(v => v !== null && v !== undefined));
@@ -390,7 +390,7 @@
     sv.addEventListener('mouseleave', () => { xh.setAttribute('opacity', '0'); tipOff(box); });
   }
   /** Grouped bar chart with rounded data-ends and hover tooltip. */
-  function barChart(box, labels, series, o) {
+  function barChart(box, labels, series, o) { if (!box) return;
     box.__redraw = () => barChart(box, labels, series, o);
     o = o || {}; const W = W_OF(box), H = o.h || 220, P = { l: 40, r: 10, t: 14, b: 26 }, fmt = o.fmt || (v => num(v, 0));
     const max = niceMax(Math.max(1, ...series.flatMap(s => s.values.map(v => Number(v) || 0)))), n = labels.length, band = (W - P.l - P.r) / n;
@@ -418,7 +418,7 @@
     });
   }
   /** Donut with 2px surface gaps, a total in the middle and a legend with values. */
-  function donut(box, items, o) {
+  function donut(box, items, o) { if (!box) return;
     o = o || {}; items = items.filter(x => x.v > 0);
     if (items.length > 7) { const rest = items.slice(6).reduce((a, x) => a + x.v, 0); items = items.slice(0, 6).concat([{ k: 'Other', v: rest }]); }
     const tot = items.reduce((a, x) => a + x.v, 0) || 1, R = 60, r = 40, C = 75;
@@ -433,7 +433,7 @@
       <div class="legend dl">${items.map((x, k) => html`<span><em title="${x.k}"><i style="background:${raw(SER[k])}"></i>${x.k}</em><b>${num(x.v, 0)}</b><small>${Math.round(x.v / tot * 100)}%</small></span>`)}</div></div>`);
     if (!items.length) put(box, html`<div class="empty">No data in this view.</div>`);
   }
-  function hbars(box, items, o) {
+  function hbars(box, items, o) { if (!box) return;
     o = o || {}; const max = Math.max(1, ...items.map(x => x.v)), fmt = o.fmt || (v => num(v));
     put(box, items.length ? html`<div class="hbar">${items.map((x, k) => html`<span class="lab" title="${x.k}">${x.k}</span><div><div class="bar" style="width:${raw((x.v / max * 100).toFixed(1))}%;background:${raw(o.color || SER[0])}"></div></div><span class="v">${fmt(x.v)}</span>`)}</div>` : html`<div class="empty">No data in this view.</div>`);
   }
