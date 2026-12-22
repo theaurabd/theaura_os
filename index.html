@@ -101,6 +101,8 @@ textarea{min-height:92px;resize:vertical}.two{display:grid;grid-template-columns
 @media(min-width:760px){main{padding-bottom:60px}.tabs{position:static;border:1px solid var(--line);border-radius:14px;margin:0 0 18px;padding:0 6px}.tabs a{flex-direction:row;justify-content:center;gap:8px;font-size:14px;padding:11px 4px}.tabs svg{width:19px;height:19px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 .fm{display:flex;gap:3px;margin:12px 0 10px}.fm i{flex:1;font-style:normal;font-size:11px;font-weight:700;height:24px;border-radius:5px;display:grid;place-items:center;background:var(--bg);color:var(--ink2)}.fm .p{background:var(--brand);color:var(--brandink)}.fm .h{background:linear-gradient(135deg,var(--brand) 50%,var(--bg) 50%);color:var(--ink)}.fm .d{background:transparent;color:var(--bad);box-shadow:inset 0 0 0 2px var(--bad)}.fm .s{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}.fm .x{background:transparent;color:transparent}
+.row.ev{flex-wrap:wrap}.rs{display:flex;gap:7px;flex:1 0 100%;margin-top:10px}.rs button,.stars button{flex:1;min-height:44px;border:1px solid var(--line2);background:var(--card);color:var(--ink);border-radius:11px;font:inherit;font-weight:650;font-size:14px;cursor:pointer;padding:0 6px}.rs button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:var(--brandink)}.stars{display:flex;gap:7px;margin:12px 0 6px}.stars button{font-size:17px}.ends{display:flex;justify-content:space-between;color:var(--ink3);font-size:13px}
+button.link{display:block;border:0;background:none;padding:6px 0 0;color:var(--brand);font:inherit;font-weight:650;font-size:13px;text-decoration:underline;cursor:pointer}
 </style></head><body>
 <script>try{if(localStorage.getItem('aura_theme')==='dark'){document.documentElement.setAttribute('data-aura','dark');document.querySelector('meta[name=theme-color]').content='#0B1411'}}catch(e){}</script>
 <main id="main"><noscript><p>Please turn on JavaScript to open your page.</p></noscript></main>
@@ -219,15 +221,24 @@ function home() {
   return card() + '<div class="do">' +
     '<button data-sheet="claim">' + ic('send') + 'Share work you did</button>' +
     (hasTasks() ? '<a href="' + TASKS + '">' + ic('task') + 'Open my tasks</a>' : '<button data-go="activities">' + ic('list') + 'My attendance</button>') +
-    '<button data-sheet="blood">' + ic('drop') + 'I donated blood</button><button data-sheet="update">' + ic('edit') + 'Update my details</button></div>' +
+    '<button data-sheet="blood">' + ic('drop') + 'I donated blood</button>' + (D.leaves ? '<button data-sheet="leave">' + ic('flag') + 'I need leave</button>' : '<button data-sheet="update">' + ic('edit') + 'Update my details</button>') + '</div>' +
+    leaves() +
     fee() +
-    (up.length ? '<h2>Coming up</h2><div class="box">' + up.map(function (u) { return '<div class="row"><div><b>' + esc(u.name) + '</b><small>' + esc([dayText(u.day), u.time, u.online ? 'Online' : ''].filter(String).join(', ')) + '</small></div>' + (u.must ? '<span class="tag w">Required</span>' : '') + '</div>'; }).join('') + '</div>' : '') +
+    (D.ask || []).map(function (a) { return '<h2>How was it?</h2><div class="box pad"><b>' + esc(a.name) + '</b><br><span class="mute">Your name is not saved with your answer.</span><div class="stars" role="group" aria-label="One to five">' + [1, 2, 3, 4, 5].map(function (x) { return '<button data-star="' + x + '" data-act="' + esc(a.id) + '" aria-label="' + x + ' of 5">' + x + '</button>'; }).join('') + '</div><div class="ends"><span>Not good</span><span>Great</span></div></div>'; }).join('') +
+    (up.length ? '<h2>Coming up</h2><div class="box">' + up.map(function (u) { return '<div class="row' + (u.id ? ' ev' : '') + '"><div><b>' + esc(u.name) + '</b><small>' + esc([dayText(u.day), u.time, u.online ? 'Online' : u.place || ''].filter(String).join(', ')) + '</small></div>' + (u.away ? '<span class="tag">On leave</span>' : u.must ? '<span class="tag w">Required</span>' : '') +
+      (u.id && !u.away ? '<div class="rs" role="group" aria-label="Are you coming?">' + [['Yes', 'I am coming'], ['Maybe', 'Maybe'], ['No', 'I cannot']].map(function (x) { return '<button data-rsvp="' + x[0] + '" data-act="' + esc(u.id) + '" aria-pressed="' + (u.answer === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' : '') + '</div>'; }).join('') + '</div>' : '') +
     '<h2>' + esc(m.label) + '</h2><div class="box pad">' + (n(m.chances) ? '<b>You came to ' + num(m.came) + ' of ' + many(m.chances, 'activity').replace('activitys', 'activities') + '</b><div class="meter"><i style="width:' + Math.min(100, Math.round(n(m.came) / n(m.chances) * 100)) + '%"></i></div>' : '<b>No activities yet this month</b><br>') +
       '<span class="mute">' + many(m.pts, 'point') + ' and ' + many(m.hrs, 'hour') + ' earned this month</span></div>' +
     '<h2>Since you joined</h2><div class="nums"><div><b>' + num(a.pts) + '</b><span>Points</span></div><div><b>' + num(a.hrs) + '</b><span>Volunteer hours</span></div>' +
       '<div><b>' + (a.part == null ? '–' : a.part + '%') + '</b><span>Participation</span></div><div><b>' + (a.duty == null ? '–' : a.duty + '%') + '</b><span>Duties done</span></div></div>' +
       '<p class="help">You came ' + num(a.came) + ' of ' + num(a.chances) + ' times' + (a.led ? ' and led ' + many(a.led, 'activity').replace('activitys', 'activities') : '') + '.' + (a.contrib ? ' ' + many(a.contrib, 'point') + ' came from work outside activities.' : '') + '</p>' +
     '<h2>Latest activities<button data-go="activities">See all</button></h2><div class="box">' + (D.recent.slice(0, 4).map(act).join('') || '<div class="none">The activities you join will show up here.</div>') + '</div>';
+}
+/** Leave the member asked for: what is open, and what was decided in the last month. */
+function leaves() {
+  var l = D.leaves || []; if (!l.length) return '';
+  var S = { Pending: 'Waiting', Approved: 'Approved', Rejected: 'Not approved', Cancelled: 'Cancelled' };
+  return '<h2>Your leave<button data-sheet="leave">Ask again</button></h2><div class="box">' + l.map(function (x) { return '<div class="row"><div><b>' + esc(dayText(x.from) + (x.to !== x.from ? ' to ' + dayText(x.to) : '')) + '</b><small>' + esc(x.reason + (x.note ? '. ' + x.note : '')) + '</small>' + (x.cancel ? '<button class="link" data-cancel="' + esc(x.id) + '">Cancel</button>' : '') + '</div>' + status(S[x.status] || x.status) + '</div>'; }).join('') + '</div>';
 }
 /** Only people with a monthly fee have this box. */
 function fee() {
@@ -261,8 +272,23 @@ function me() {
     '<h2>My link</h2><div class="box pad"><p class="mute" style="margin:0 0 12px">This page opens with your personal link. Please do not share it. If someone else may have it, get a new one: the old link stops at once.</p><button class="btn red" data-sheet="newlink">Get a new link</button></div>';
 }
 
+/** Shows at once and is saved behind the page. "I cannot" asks for a reason first. */
+function rsvp(id, a) {
+  var u = (D.upcoming || []).filter(function (x) { return x.id === id; })[0]; if (!u) return;
+  if (a === 'No') { delete drafts.cannot; F.cannot.act = id; F.cannot.name = u.name; return openSheet('cannot'); }
+  var old = u.answer; if (old === a) return; u.answer = a; trouble = ''; draw();
+  send('mpRsvp', [K, id, a, '']).then(function (x) { if (!x.ok) throw new Error(x.msg); keep(); }).catch(function (e) { u.answer = old; trouble = 'Your answer was not saved. ' + e.message; draw(); });
+}
+
 /* ---------- forms ---------- */
 var F = {
+  leave: { title: 'I need leave', ok: 'Send to HR', body: function () { return '<p class="help">For days you cannot take part, for example exams or illness. Approved leave is not counted as absent.</p><div class="two"><div><label for="f1">First day</label><input id="f1" name="from" type="date" value="' + today() + '"></div><div><label for="f2">Last day</label><input id="f2" name="to" type="date" value="' + today() + '"></div></div><label for="f3">Why?</label><input id="f3" name="reason" maxlength="300" placeholder="e.g. Final exams">'; },
+    run: function (v) { if (!v.from || !v.to) throw err('Choose the first and the last day.'); if (v.to < v.from) throw err('The last day is before the first day.'); if (v.reason.length < 4) throw err('Write the reason in a few words.');
+      return send('mpLeave', [K, v]).then(function (x) { if (x.ok) { D.leaves = [{ id: x.id, from: v.from, to: v.to, reason: v.reason, status: 'Pending', cancel: true }].concat(D.leaves || []); } return x; }); } },
+  cannot: { title: 'You cannot come', ok: 'Send', body: function () { return '<p class="help">' + esc(F.cannot.name) + '</p><label for="f1">Why? <em>(optional)</em></label><input id="f1" name="why" maxlength="200" placeholder="e.g. Exam on that day">'; },
+    run: function (v) { return send('mpRsvp', [K, F.cannot.act, 'No', v.why]).then(function (x) { if (x.ok) (D.upcoming || []).forEach(function (u) { if (u.id === F.cannot.act) u.answer = 'No'; }); return x; }); } },
+  feedback: { title: 'Thank you for telling us', ok: 'Send', body: function () { return '<p class="help">You chose ' + F.feedback.n + ' of 5. Write a line if you like.</p><label for="f1">What was good? <em>(optional)</em></label><textarea id="f1" name="good" maxlength="600"></textarea><label for="f2">What could be better? <em>(optional)</em></label><textarea id="f2" name="better" maxlength="600"></textarea>'; },
+    run: function (v) { return send('mpFeedback', [K, F.feedback.act, { rating: F.feedback.n, good: v.good, better: v.better }]).then(function (x) { if (x.ok) D.ask = (D.ask || []).filter(function (a) { return a.id !== F.feedback.act; }); return x; }); } },
   claim: { title: 'Share work you did', ok: 'Send to HR', body: function () { return '<label for="f1">What did you do?</label><textarea id="f1" name="task" maxlength="1000" placeholder="e.g. Designed the poster for the winter clothes drive"></textarea><div class="two"><div><label for="f2">Date</label><input id="f2" name="date" type="date" max="' + today() + '" value="' + today() + '"></div><div><label for="f3">Hours</label><input id="f3" name="hours" inputmode="decimal" placeholder="3"></div></div><label for="f4">Link to the work <em>(optional)</em></label><input id="f4" name="link" inputmode="url" placeholder="https://">'; },
     run: function (v) {
       if (v.task.length < 5) throw err('Describe the work in a few words.'); v.hours = v.hours.replace(',', '.'); if (!(Number(v.hours) > 0)) throw err('Enter the hours as a number, like 2 or 1.5.');
@@ -347,7 +373,10 @@ document.addEventListener('submit', function (e) {
 });
 document.addEventListener('click', function (e) {
   if (e.target.classList && e.target.classList.contains('scrim')) return closeSheet();
-  var b = e.target.closest ? e.target.closest('[data-do],[data-sheet],[data-go],[data-filter]') : null; if (!b) return;
+  var b = e.target.closest ? e.target.closest('[data-do],[data-sheet],[data-go],[data-filter],[data-rsvp],[data-star],[data-cancel]') : null; if (!b) return;
+  if (b.dataset.cancel) { b.disabled = true; return send('mpLeaveCancel', [K, b.dataset.cancel]).then(function (x) { if (!x.ok) throw new Error(x.msg); (D.leaves || []).forEach(function (l) { if (l.id === b.dataset.cancel) { l.status = 'Cancelled'; l.cancel = false; } }); trouble = ''; draw(); keep(); }).catch(function (e) { trouble = e.message; draw(); }); }
+  if (b.dataset.rsvp) return rsvp(b.dataset.act, b.dataset.rsvp);
+  if (b.dataset.star) { delete drafts.feedback; F.feedback.act = b.dataset.act; F.feedback.n = Number(b.dataset.star); return openSheet('feedback'); }
   if (b.dataset.sheet) return openSheet(b.dataset.sheet);
   if (b.dataset.go) { location.hash = b.dataset.go; return; }
   if (b.dataset.filter) { filter = b.dataset.filter; return draw(); }

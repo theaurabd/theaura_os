@@ -688,3 +688,6 @@ button.em-chk[data-go]:not([data-go=""]) { cursor: pointer; text-decoration: und
   .fe-tabs { display: flex; } .fe-tabs button { flex: 1 1 auto; } .fe-m { order: 3; flex-basis: 100%; } .fe-m i { flex: 1; width: auto; } .fe-p .t { flex-basis: 100%; } .fe-p .fe-b { order: 4; min-width: 0; flex-basis: 100%; } .fe-b .btn { min-height: 40px; }
 }
 .note.warn { color: var(--ink); }
+/* ---------- who is coming */
+.ev-n { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; } .ev-n b { display: block; font-size: 24px; font-variant-numeric: tabular-nums; } .ev-n small { color: var(--ink-3); } .ev-s { display: grid; grid-template-columns: 14px 1fr 28px; gap: 6px 10px; align-items: center; font-size: 13px; } .ev-s .meter { margin: 0; } .ev-l { margin: 0; padding-left: 18px; } .ev-l li { margin: 4px 0; overflow-wrap: anywhere; }
+.ho-l { display: grid; gap: 4px; } .ho-i { display: flex; gap: 10px; align-items: flex-start; padding: 8px 4px; border-bottom: 1px solid var(--line); cursor: pointer; } .ho-i input { margin-top: 3px; width: 18px; height: 18px; flex: none; accent-color: var(--brand); } .ho-i b { display: block; font-weight: 600; } .ho-i small { color: var(--ink-3); } .ho-i :checked + span b { color: var(--ink-3); text-decoration: line-through; }

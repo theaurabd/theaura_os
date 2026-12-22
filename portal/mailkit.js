@@ -40,7 +40,7 @@ window.AuraMailKit = function (settings) {
     link_launch: 'member-page', link_renewed: 'new-link', link_reset: 'new-link', link_resend: 'member-page', monthly_summary: 'month',
     contribution_approved: 'contribution-approved', contribution_rejected: 'contribution-update', recognition_approved: 'recognition',
     profile_update_approved: 'profile-updated', profile_update_rejected: 'profile-update', birthday: 'birthday', we_miss_you: 'miss-you',
-    blood_request: 'blood', fee_reminder: 'reminder', fee_receipt: 'thanks'
+    blood_request: 'blood', leave_decided: 'update', event_rsvp: 'event', fee_reminder: 'reminder', fee_receipt: 'thanks'
   };
   const CA_TAG = 'Campus Ambassador · Cohort {Cohort}';
   const HERO_DEFAULTS = {
@@ -67,7 +67,7 @@ window.AuraMailKit = function (settings) {
     profile_update_rejected: ['Profile update', 'Profile', 'Sky'], birthday: ['Happy birthday', 'With love from The Aura', 'Gold'],
     we_miss_you: ['We miss you', 'The Aura', 'Green'], blood_request: ['Urgent blood request', '{Blood Group} needed', 'Red'],
     gate_approved: ['You can join now', 'Online meeting', 'Green'],
-    fee_reminder: ['A gentle reminder', 'Your fee', 'Gold'], fee_receipt: ['Thank you', 'Payment received', 'Green']
+    leave_decided: ['Your leave request', 'Leave', 'Sky'], event_rsvp: ['You are invited', 'Will you join us?', 'Green'], fee_reminder: ['A gentle reminder', 'Your fee', 'Gold'], fee_receipt: ['Thank you', 'Payment received', 'Green']
   };
   const TPL_MODES = ['Normal', 'Body HTML', 'Full HTML'];
   function emailBanner_(t) {

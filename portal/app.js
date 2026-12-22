@@ -148,7 +148,7 @@
      newer copy is fetched behind the page, requests made together travel as one, and likely next pages are fetched ahead. */
   const READS = { dashboard: 'os', membersList: 'os', memberGet: 'os', tabList: 'os', leaderboard: 'os', impact: 'os', alerts: 'os', health: 'os', wings: 'os', certTypes: 'os', inbox: 'os',
     tplList: 'mail', tplLoad: 'mail', mailInfo: 'mail', accList: 'acc', audit: 'acc', settingsGet: 'set', sysStatus: 'set', controlGet: 'set', planList: 'mail',
-    finBoot: 'fin', finSummary: 'fin', finLedger: 'fin', finDonations: 'fin', finProject: 'fin', finRequests: 'fin', finAccounts: 'fin', finReport: 'fin', finMini: 'fin', finSettingsGet: 'fin', feeBoard: 'fin',
+    finBoot: 'fin', finSummary: 'fin', finLedger: 'fin', finDonations: 'fin', finProject: 'fin', finRequests: 'fin', finAccounts: 'fin', finReport: 'fin', finMini: 'fin', finSettingsGet: 'fin', feeBoard: 'fin', evGet: 'os', hoList: 'os',
     tkMe: 'tk', tkLeader: 'tk', tkDash: 'tk', tkMini: 'tk', tkStruct: 'tk', tkSys: 'tk', coBoot: 'co', coMini: 'co', coView: 'co', shList: 'co', gtBoot: 'gt', gtLists: 'gt' };
   // Always fetched, but they change nothing
   const LOOKS = /^(tabRow|attLoad|attQr|bloodSearch|finVoucher|tplPreview|tplTest|tkHistory|mailPreview|certCheck|certLoad|mergePreview|shRead|shTabs|connGet|connTest|ping|ver|boot|login|logout|batch|memberLink|attFind|gtLive|gtFind|gtCheck)$/;
@@ -636,6 +636,64 @@
     };
   }
 
+  /* ---------- handover: when somebody passes a post on */
+  async function handoverPage(m) {
+    put(m, html`<div class="card"><div class="skel" style="height:300px"></div></div>`);
+    let d; try { d = await api('hoList'); } catch (e) { put(m, errorBox(e)); return; }
+    const open = d.list.filter(x => x.status === 'Open'), shut = d.list.filter(x => x.status !== 'Open'), again = () => PAGES.handover(m);
+    const card = x => html`<button type="button" class="fe-it" data-ho="${x.id}"><div class="row sb"><b>${x.post}</b>${x.late ? html`<span class="pill bad">Late</span>` : x.status === 'Open' ? '' : pill('Done')}</div><div class="small">${x.fromName}${x.toName ? ' to ' + x.toName : ''}</div><div class="meter"><i style="width:${x.n ? Math.round(x.done / x.n * 100) : 0}%"></i></div><div class="small muted">${x.done} of ${x.n} steps${x.status === 'Open' && x.due ? ', until ' + nice(x.due) : x.closed ? ', closed ' + nice(x.closed) : ''}</div></button>`;
+    put(m, html`<div class="stack"><div class="row sb"><p class="sub" style="margin:0">When somebody passes a post to the next person: access, files, cash, logins and open work, so nothing is forgotten.</p>${can('members', 'edit') ? html`<button class="btn pri" data-newho>${ic('plus')}Start a handover</button>` : ''}</div>
+      ${open.length ? html`<div class="fe-its">${open.map(card)}</div>` : html`<div class="card empty"><b>No handover is running</b>Start one when somebody leaves a post or a new board takes over.</div>`}
+      ${shut.length ? html`<details class="fn-opt"><summary>${shut.length} finished</summary><div class="fe-its">${shut.map(card)}</div></details>` : ''}</div>`);
+    m.onclick = e => { const b = e.target.closest('[data-ho]'); if (b) return handover(b.dataset.ho, again); if (e.target.closest('[data-newho]')) return newHandover(again); };
+  }
+  async function newHandover(after) {
+    const ms = await membersLite(), dl = html`<datalist id="ho-ppl">${ms.filter(x => x.status === 'Active').map(x => html`<option value="${x.id} · ${x.name}">`)}</datalist>`;
+    const el = modal('Start a handover', 'The usual steps are added by themselves. You can add your own.', html`<div class="fgrid"><div class="full"><label class="f" for="h-p">Post</label><input class="input" id="h-p" placeholder="e.g. Finance Executive"></div>
+      <div><label class="f" for="h-f">Hands over</label><input class="input" id="h-f" list="ho-ppl" placeholder="Name or Member ID"></div><div><label class="f" for="h-t">Takes over (optional)</label><input class="input" id="h-t" list="ho-ppl" placeholder="Name or Member ID"></div>
+      <div><label class="f" for="h-d">Done by</label><input class="input" id="h-d" type="date" value="${new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10)}"></div>${dl}</div>`, html`<button class="btn" data-c>Cancel</button><button class="btn pri" data-ok>Start</button>`);
+    const val = id => { const v = $('#' + id).value.trim(), hit = ms.find(x => (x.id + ' · ' + x.name) === v || x.id === v.toUpperCase() || x.name.toLowerCase() === v.toLowerCase()); return hit ? hit.id : v; };
+    el.querySelector('[data-c]').onclick = closeLayer;
+    el.querySelector('[data-ok]').onclick = async ev => { try { const r = await run(ev.currentTarget, 'hoSave', { post: $('#h-p').value, from: val('h-f'), to: val('h-t'), due: $('#h-d').value }); closeLayer(); await after(); handover(r.id, after); } catch (x) {} };
+  }
+  async function handover(id, after) {
+    const d0 = drawer('Handover', '', html`<div class="skel" style="height:300px"></div>`); let x; try { x = await api('hoGet', id); } catch (e) { closeLayer(); toast(e.message, 'bad'); return; }
+    if (!document.body.contains(d0)) return; const can2 = can('members', 'edit') && x.status === 'Open';
+    const el = drawer(x.post, x.fromName + (x.toName ? ' to ' + x.toName : '') + ', ' + x.done + ' of ' + x.n + ' done', html`<div class="meter"><i style="width:${x.n ? Math.round(x.done / x.n * 100) : 0}%"></i></div>
+      <h3 style="margin:14px 0 6px">What the systems know</h3><div class="list">${x.facts.map(f => html`<div class="list-i"><div class="t"><b class="${f.warn ? 'warn-t' : ''}">${f.what}</b><small>${f.text}</small></div></div>`)}</div>
+      <h3 style="margin:16px 0 6px">Steps</h3><div class="ho-l">${x.items.map((it, i) => html`<label class="ho-i"><input type="checkbox" data-i="${i}" ${it.done ? raw('checked') : ''} ${can2 ? '' : raw('disabled')}><span><b>${it.t}</b>${it.done ? html`<small>${it.by}, ${nice(it.done)}</small>` : ''}</span></label>`)}</div>
+      ${can2 ? html`<div class="row" style="margin-top:10px"><input class="input" id="ho-new" placeholder="Another step" style="flex:1"><button class="btn sm" data-add>Add</button></div>` : ''}
+      <h3 style="margin:16px 0 6px">Notes</h3>${can2 ? html`<textarea class="input" id="ho-note" rows="3">${x.note}</textarea><button class="btn sm" data-note style="margin-top:6px">Save notes</button>` : html`<p class="small" style="white-space:pre-wrap">${x.note || 'No notes.'}</p>`}`,
+      html`<button class="btn" data-copy>Copy the list</button>${can('members', 'edit') ? (x.status === 'Open' ? html`<button class="btn pri" data-close>Close the handover</button>` : html`<button class="btn" data-open>Open again</button>`) : ''}`);
+    const reload = async () => { closeLayer(); await after(); handover(id, after); };
+    el.addEventListener('change', async e => { const c = e.target.closest('[data-i]'); if (!c) return; c.disabled = true; try { await api('hoDo', id, 'tick', Number(c.dataset.i), c.checked); } catch (y) { c.checked = !c.checked; toast(y.message, 'bad'); } c.disabled = false; });
+    el.addEventListener('click', async e => {
+      const g = s => e.target.closest(s);
+      if (g('[data-add]')) { try { await run(null, 'hoDo', id, 'add', $('#ho-new').value); reload(); } catch (y) {} return; }
+      if (g('[data-note]')) { try { await run(null, 'hoDo', id, 'note', $('#ho-note').value); } catch (y) {} return; }
+      if (g('[data-copy]')) return copy(x.post + ': ' + x.fromName + (x.toName ? ' to ' + x.toName : '') + '\n' + x.items.map(it => (it.done ? '[x] ' : '[ ] ') + it.t).join('\n'), 'List');
+      if (g('[data-open]')) { try { await run(null, 'hoDo', id, 'open'); reload(); } catch (y) {} return; }
+      if (g('[data-close]')) { try { let r = await api('hoDo', id, 'close'); if (r.needConfirm) { if (!await confirmBox('Close with open steps', r.left + (r.left === 1 ? ' step is' : ' steps are') + ' not ticked. Close anyway? This is written in the notes.', 'Close')) return; r = await api('hoDo', id, 'close', null, true); } toast(r.msg, 'good'); closeLayer(); after(); } catch (y) { toast(y.message, 'bad'); } }
+    });
+  }
+
+  /* ---------- who is coming, and how it was */
+  async function whoComes(id) {
+    const d0 = drawer('Who is coming', '', html`<div class="skel" style="height:260px"></div>`); let d; try { d = await api('evGet', id); } catch (e) { closeLayer(); toast(e.message, 'bad'); return; }
+    if (!document.body.contains(d0)) return;
+    const names = l => html`<div class="list">${l.map(p => html`<div class="list-i"><div class="t"><b>${p.name}</b><small>${p.why || p.wing || ''}</small></div></div>`)}</div>`, part = (t, l, open) => l.length ? html`<details class="fn-opt" ${open ? raw('open') : ''}><summary>${t} ${l.length}</summary>${names(l)}</details>` : '', F = d.fb, top = Math.max(1, ...F.stars);
+    const said = d.yes.length + d.maybe.length + d.no.length;
+    const el = drawer(d.name, nice(d.day) + ', ' + d.invited + ' invited', html`<div class="ev-n"><div><b>${d.yes.length}</b><small>Coming</small></div><div><b>${d.maybe.length}</b><small>Maybe</small></div><div><b>${d.no.length}</b><small>Not coming</small></div><div><b>${d.silent.length}</b><small>No answer</small></div></div>
+      ${!said && !d.past ? html`<p class="small muted">Members answer on their own page, under Coming up.</p>` : ''}
+      ${F.n ? html`<h3 style="margin:18px 0 8px">Feedback, ${F.avg} of 5</h3><div class="ev-s">${[5, 4, 3, 2, 1].map(n => html`<span>${n}</span><div class="meter"><i style="width:${Math.round(F.stars[n - 1] / top * 100)}%"></i></div><span>${F.stars[n - 1]}</span>`)}</div>
+        ${F.hidden ? html`<p class="small muted">The words show from three answers on, so nobody can be recognised.</p>` : ''}${F.good.length ? html`<h3 style="margin:14px 0 6px">What was good</h3><ul class="ev-l">${F.good.map(x => html`<li>${x}</li>`)}</ul>` : ''}${F.better.length ? html`<h3 style="margin:14px 0 6px">What could be better</h3><ul class="ev-l">${F.better.map(x => html`<li>${x}</li>`)}</ul>` : ''}` : d.past ? html`<p class="small muted" style="margin-top:14px">No feedback yet. People who were present are asked on their page for ten days.</p>` : ''}
+      ${part('Coming', d.yes, true)}${part('Maybe', d.maybe)}${part('Not coming', d.no, true)}${part('No answer', d.silent)}`,
+      html`${said ? html`<button class="btn" data-cp>Copy the list</button>` : ''}${d.canMail && d.silent.length ? html`<button class="btn pri" data-ml>Email ${d.silent.length} who have not answered</button>` : ''}`);
+    const on = (s, f) => { const b = el.querySelector(s); if (b) b.onclick = f; };
+    on('[data-cp]', () => copy([d.name + ', ' + nice(d.day)].concat([['Coming', d.yes], ['Maybe', d.maybe], ['Not coming', d.no]].filter(x => x[1].length).map(x => '\n' + x[0] + ' (' + x[1].length + ')\n' + x[1].map((p, i) => (i + 1) + '. ' + p.name).join('\n'))).join('\n'), 'List'));
+    on('[data-ml]', async () => { if (!await confirmBox('Send the emails', d.silent.length + ' members get one email with the link to their page. Nobody gets it twice.', 'Send')) return; try { await run(null, 'evMail', d.id, true); closeLayer(); } catch (e) {} });
+  }
+
   /* ================================================================ data pages (config) */
   const GM_ST = ['Applied', 'Hold', 'Agreement sent', 'Agreement signed', 'Complete', 'Rejected'];
   const TBL = {
@@ -645,6 +703,7 @@
       create: ['Activity Name', 'Date', 'Start Time', 'Location', 'Type', 'Wing', 'Project', 'Audience', 'Required', 'Series', 'Duration (hrs)', 'Base Points', 'People Reached', 'Mode', 'Note'],
       drawerActions: (v, ref) => [
         can('attendance', 'mark') ? { label: 'Take attendance', icon: 'check', run: () => { location.hash = '#/attendance/' + encodeURIComponent(v['Activity ID']); return false; } } : null,
+        { label: 'Who is coming', icon: 'users', run: () => { whoComes(v['Activity ID']); return false; } },
         can('attendance', 'checkin') ? { label: 'Check-in QR', icon: 'qr', run: () => { showQr(v['Activity ID']); return false; } } : null,
         can('activities', 'delete') ? { label: 'Delete', icon: 'trash', tone: 'danger', run: async b => { if (!await confirmBox('Delete activity', 'Delete ' + v['Activity ID'] + '? Activities with attendance cannot be deleted.', 'Delete', true)) return false; await run(b, 'tabDelete', 'activities', ref); } } : null
       ].filter(Boolean) },
@@ -660,6 +719,12 @@
         v.Status === 'Recommended' ? { label: 'Approve', tone: 'pri', run: b => run(b, 'tabSave', 'recognition', ref, { Status: 'Approved' }) } : null,
         v.Status === 'Approved' ? { label: 'Mark issued', run: b => run(b, 'tabSave', 'recognition', ref, { Status: 'Issued' }) } : null,
         v.Status === 'Recommended' ? { label: 'Reject', tone: 'danger', run: b => run(b, 'tabSave', 'recognition', ref, { Status: 'Rejected' }) } : null].filter(Boolean) : [] },
+    leave: { res: 'leave', title: 'Leave', one: 'leave', icon: 'calendar', sub: 'Members ask on their page. Approved leave is marked by itself when you take attendance.',
+      show: ['Leave ID', 'Name', 'From', 'To', 'Reason', 'Status', 'Decided By'], facets: ['Status'], quick: { col: 'Status', values: ['Pending', 'Approved', 'Rejected', 'Cancelled'] }, sort: { col: 'From', dir: -1 },
+      create: ['Member ID', 'From', 'To', 'Reason', 'Status', 'Note'],
+      drawerActions: (v, ref) => can('attendance', 'edit') && v.Status === 'Pending' ? [
+        { label: 'Approve', tone: 'pri', run: (b, f) => run(b, 'tabSave', 'leave', ref, Object.assign({}, f, { Status: 'Approved' })) },
+        { label: 'Not approved', tone: 'danger', run: (b, f) => run(b, 'tabSave', 'leave', ref, Object.assign({}, f, { Status: 'Rejected' })) }] : [] },
     contributions: { res: 'contributions', title: 'Contribution', one: 'contribution', icon: 'hand', sub: 'Work done outside events. Only approved rows count.',
       show: ['Contribution ID', 'Date', 'Member ID', 'Name (auto)', 'Wing', 'Task', 'Hours', 'Points', 'Status', 'Source'], facets: ['Wing', 'Source'],
       quick: { col: 'Status', values: ['Pending', 'Approved', 'Rejected'] }, create: ['Member ID', 'Date', 'Wing', 'Task', 'Hours', 'Points', 'Proof / Link', 'Note'],
@@ -743,7 +808,7 @@
     ['Overview', [['dashboard', 'Dashboard', 'grid', 'dashboard', 'Everything that matters this week, in one place']]],
     ['People', [['members', 'Members', 'users', 'members', 'The member register with filters, bulk changes and export'], ['leaderboard', 'Leaderboard', 'trophy', 'leaderboard', 'Rankings and certificate eligibility from the attendance log'],
       ['alerts', 'HR alerts', 'alert', 'alerts', 'Who needs a call this week'], ['wings', 'Wings & cohorts', 'layers', 'reports', 'Wing, cohort and stage summary']]],
-    ['Activities', [['activities', 'Activities', 'calendar', 'activities', ''], ['attendance', 'Mark attendance', 'check', 'attendance', 'Tick who came, then save'],
+    ['Activities', [['activities', 'Activities', 'calendar', 'activities', ''], ['attendance', 'Mark attendance', 'check', 'attendance', 'Tick who came, then save'], ['leave', 'Leave', 'calendar', 'attendance', 'Who is away, and when'],
       ['attendance-log', 'Attendance log', 'list', 'attendance', ''], ['checkins', 'Check-ins & QR', 'qr', 'attendance', '']]],
     ['Recognition', [['recognition', 'Recognitions', 'award', 'recognition', ''], ['certificates', 'Certificates', 'cert', 'certificates', 'Credential records with verifiable Cert IDs'], ['contributions', 'Contributions', 'hand', 'contributions', '']]],
     ['Recruitment', [['gm', 'GM applications', 'inbox', 'gm', ''], ['ca', 'CA recruitment', 'star', 'ca', ''], ['promotions', 'CM / EM', 'up', 'promotions', ''], ['updates', 'Profile updates', 'edit', 'updates', '']]],
@@ -751,7 +816,7 @@
     ['Reports', [['impact', 'Impact report', 'chart', 'reports', 'Numbers for sponsors, donors and annual reports'], ['health', 'Data health', 'pulse', 'health', 'Records that need fixing']]],
     ['Email', [['templates', 'Templates', 'mail', 'emails', 'Every email the system sends, with a live preview'], ['send-email', 'Send email', 'send', 'emails', 'One template to a group, safely'], ['outbox', 'Outbox', 'inbox', 'emails', '']]],
     ['Admin', [['settings', 'Settings & lists', 'sliders', 'settings', 'Every changing value and dropdown list of Aura OS'], ['access', 'Access control', 'shield', 'access', 'Who can sign in, and what each role can see and do'],
-      ['audit', 'Audit log', 'list', 'audit', 'Every sign-in and change made in the portal'], ['system', 'System', 'server', 'system', 'Jobs, backups and health of the sheet']]]
+      ['handover', 'Handovers', 'up', 'members', 'When somebody passes a post to the next person'], ['audit', 'Audit log', 'list', 'audit', 'Every sign-in and change made in the portal'], ['system', 'System', 'server', 'system', 'Jobs, backups and health of the sheet']]]
   ];
   const NAVMAP = {}; NAV.forEach(g => g[1].forEach(x => { NAVMAP[x[0]] = { label: x[1], icon: x[2], mod: x[3], sub: x[4], act: x[5] }; }));
   /** Lets finance.js, tasks.js and cohort.js add their own menu groups. Items: [route, label, icon, module, subtitle, needed action]. */
@@ -1043,7 +1108,7 @@
   };
 
   /* ---------- simple table pages */
-  ['activities', 'attendance-log', 'checkins', 'recognition', 'contributions', 'gm', 'promotions', 'updates', 'blood-requests', 'donations', 'outbox'].forEach(k => { PAGES[k] = (m) => tablePage(k, m); });
+  ['activities', 'attendance-log', 'checkins', 'recognition', 'contributions', 'leave', 'gm', 'promotions', 'updates', 'blood-requests', 'donations', 'outbox'].forEach(k => { PAGES[k] = (m) => tablePage(k, m); });
 
   PAGES.checkins = async (m) => {
     const head = can('attendance', 'checkin') ? html`<div class="card row sb" style="margin-bottom:16px"><div><h3>${ic('qr')}Check-in QR for an activity</h3><div class="sub">Offline: works on the day and the day after. Online: paste the link in the meeting chat at the start and near the end.</div></div><div class="row"><select class="input" id="qr-a" style="min-width:260px"></select><button class="btn pri" id="qr-go">${ic('qr')}Show QR</button></div></div>` : '';
@@ -1083,11 +1148,11 @@
       let d; try { d = await api('attLoad', aid, $('#at-s').value, $('#at-w').value); } catch (e) { put($('#at-list'), errorBox(e)); return; }
       const a = d.activity, ck = d.checkins || {}, nCk = Object.keys(ck).length, sv = d.saved || {}, st = {}, P = d.people;
       let guests = d.guests || [], view = '', old = null;
-      const first = p => { const o = sv[p.id]; return { s: o ? o.status : 'Absent', role: (o && o.role) || 'Participant' }; };
+      const lv = d.leave || {}, first = p => { const o = sv[p.id]; return { s: o ? o.status : lv[p.id] ? 'Leave' : 'Absent', role: (o && o.role) || 'Participant' }; };
       P.forEach(p => { st[p.id] = first(p); });
       const came = x => x.s === 'Present' || x.s === 'Late';
       const note = p => [p.id, p.then ? p.then + ' on that day, now ' + p.stage : p.stage, p.wing].filter(Boolean).join(' · ') + (ck[p.id] ? ' · checked ' + Object.keys(ck[p.id]).join(' and ').toLowerCase() : '');
-      const tags = p => html`${p.former ? html`<span class="pill warn">${formerLabel(p.former)}</span>` : ''}${p.status && !(p.former && /^former/i.test(p.status)) ? pill(p.status) : ''}${p.extra ? html`<span class="pill" title="This activity was not meant for them. They get points when they came, and nothing is recorded when they did not.">Extra</span>` : ''}${p.twice ? html`<span class="pill bad">Recorded twice</span>` : ''}`;
+      const tags = p => html`${p.former ? html`<span class="pill warn">${formerLabel(p.former)}</span>` : ''}${p.status && !(p.former && /^former/i.test(p.status)) ? pill(p.status) : ''}${lv[p.id] ? html`<span class="pill info" title="${lv[p.id]}">On leave</span>` : ''}${p.extra ? html`<span class="pill" title="This activity was not meant for them. They get points when they came, and nothing is recorded when they did not.">Extra</span>` : ''}${p.twice ? html`<span class="pill bad">Recorded twice</span>` : ''}`;
       const row = p => html`<div class="mark-row" data-id="${p.id}" data-n="${(p.name + ' ' + p.id).toLowerCase()}"><div class="nm"><b>${p.name} ${tags(p)}</b><small>${note(p)}</small>${p.twin ? html`<small class="at-twin">${p.twin}</small>` : ''}</div>
           <div class="at-st" role="group" aria-label="${'Attendance of ' + p.name}">${[['Present', 'Present'], ['Late', 'Late'], ['Leave', 'Leave'], ['Absent', p.extra ? 'Not here' : 'Absent']].map(x => html`<button type="button" data-s="${x[0]}">${x[1]}</button>`)}</div>
           <select class="input" data-role aria-label="${'Role of ' + p.name}">${d.roles.map(r => html`<option>${r}</option>`)}</select></div>`;
@@ -1441,6 +1506,7 @@
     showTab('users');
   };
 
+  PAGES.handover = handoverPage;
   /* ---------- audit */
   PAGES.audit = async (m) => {
     put(m, html`<div class="card"><div class="skel" style="height:360px"></div></div>`);
