@@ -75,6 +75,7 @@
     'public-impact': ['N', 'Which numbers everybody may see. Tick only what the Board decided, then **Open the page**.', 'reports.publish'],
     donors: ['N', 'People who are no members and give blood.', '', 'After a donation press **Gave blood**, so nobody calls too early.', 'blood.edit'],
     whatsapp: ['N', 'Reminders by WhatsApp, only to members who said yes. Look at the money of the month first.'],
+    autopilot: ['N', 'Read **Waits for you** first: change the text and press **Send**. Everything under **Done** was answered by the AI.', '', 'Press **Change** under **What the AI may know** and write what is true, then **Try it**.', 'settings.edit'],
     telegram: ['N', 'Press **Connect my Telegram** once. Then you can ask, write posts and give tasks there, and your notes come too.', '', 'Press **Add a group** and tick what the group should hear.', 'settings.edit'],
     'ai-show': ['N', 'Choose a helper and see what it gets, what it answers and who decides.', '', 'Write your own case and press **Let it work**. Nothing is saved or sent.', 'workers.manage'],
     health: ['M', 'Records where something is missing.'],
