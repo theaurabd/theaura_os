@@ -3,7 +3,7 @@
   'use strict';
   const A = window.AuraApp; if (!A) return;
   const { html, put, $, $$, nice, num, errorBox, PAGES, api, run, modal, confirmBox, raw } = A;
-  A.addReads(['auPage'], 'os', ['auTry']);
+  A.addReads(['auPage', 'dkPage'], 'os', ['auTry']);
   A.addNav('Control', [['autopilot', 'AI answers', 'send', 'social', 'What the AI answers by itself, and what waits for you']]);
   /* The cards for the planned posts are drawn here, quietly, by the browser of whoever may edit posts. */
   const cards = async n => { const K = window.AuraCard; if (!K || !A.S.boot) { if (n < 20) setTimeout(() => cards(n + 1), 15000); return; } if (!A.can('social', 'edit') || A.DEMO) return; const k = 'aura_cards'; try { if (Date.now() - Number(localStorage.getItem(k) || 0) < 36e5) return; localStorage.setItem(k, String(Date.now())); } catch (e) { return; }
@@ -11,6 +11,19 @@
   setTimeout(() => cards(0), 25000);
   const when = t => nice(t.slice(0, 10)) + ', ' + t.slice(11, 16), GO = { answer: 'It would answer this by itself', like: 'It would only like this', nothing: 'It would read this and do nothing', person: 'It would send this to a person' };
   const head = r => html`<b>${r.who || 'Somebody'}</b><small>${r.place}, ${when(r.at)}</small>`;
+  /* Which desk work needs nobody any more, and what still waits for a person. */
+  const desk = async box => {
+    if (!box || !A.can('settings', 'view')) return; let k; try { k = await api('dkPage'); } catch (e) { return put(box, errorBox(e)); } if (!box.isConnected) return; const again = () => desk(box);
+    put(box, html`<div class="card"><div class="row sb"><h3>Work that needs nobody</h3>${k.may ? html`<button class="btn sm ${k.on ? '' : 'pri'}" data-dk-on>${k.on ? 'Stop the approvals' : 'Approve clear cases by itself'}</button>` : ''}</div>
+      <p class="sub">Clear cases are approved every hour by fixed rules. Nothing is rejected by itself.${k.empty.length ? ' Nobody has these roles, so their notes come to the Owner: ' + k.empty.join(', ') + '.' : ''}</p>
+      <div class="twrap"><table class="t"><thead><tr><th>Desk</th><th>Done by itself</th><th>Off</th><th>Always a person</th></tr></thead><tbody>${k.roles.map(r => html`<tr><td><b>${r.role}</b></td><td>${r.auto.join(', ') || 'Nothing yet'}</td><td class="muted">${r.off.join(', ')}</td><td>${r.person}</td></tr>`)}</tbody></table></div>
+      ${k.points === '' && k.old ? html`<div class="note warn" style="margin-top:12px">${num(k.old)} tasks that a leader approved wait only for one decision: how many points does such a task get?</div>` : ''}
+      ${k.may ? html`<div class="row" style="margin-top:12px"><label for="dk-p">Points for a task a leader approved</label><input class="input" id="dk-p" type="number" min="0" max="1000" step="0.5" style="width:110px" value="${k.points}"><button class="btn sm" data-dk-save>Save</button>${k.old ? html`<label class="row small" style="gap:8px"><input type="checkbox" id="dk-o"> Also the ${num(k.old)} that wait now</label>` : ''}</div>` : ''}
+      ${k.list.length ? html`<details style="margin-top:12px"><summary>Approved by itself in the last two weeks (${num(k.list.length)})</summary>${k.list.map(r => html`<div class="list-i"><div class="t"><b>${r.who}</b><small>${r.what}, ${when(r.at)}. ${r.why}</small></div></div>`)}</details>` : ''}</div>`);
+    box.onclick = async e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); try {
+      if ('dkOn' in b.dataset) { if (!k.on && !await confirmBox('Approve clear cases by itself?', 'Leave with only green checks and harmless profile changes are approved within the hour, and the member gets the usual email. Payments, contact details and complaints wait for a person.', 'Switch on')) return; await run(b, 'setupSwitch', 'Approvals by themselves', !k.on); return again(); }
+      if ('dkSave' in b.dataset) { const p = $('#dk-p', box).value.trim(), o = !!($('#dk-o', box) || {}).checked; if (o && p !== '' && !await confirmBox('Approve ' + num(k.old) + ' waiting tasks?', 'Each gets ' + p + ' points when its checks are fine, and the member gets the usual email. A task that looks double or was approved by the same person stays.', 'Approve them')) return; await run(b, 'dkSet', { points: p, old: o }); return again(); } } catch (y) {} };
+  };
   PAGES.autopilot = async m => {
     if (!m.firstChild) put(m, html`<div class="card"><div class="skel" style="height:320px"></div></div>`); let d; try { d = await api('auPage'); } catch (e) { return put(m, errorBox(e)); }
     const again = () => PAGES.autopilot(m), works = d.on && d.desk && d.mode === 'On', miss = [!d.desk && 'the AI desk is off', d.mode !== 'On' && 'the worker Answerer is not on', !d.social && 'social posting is not connected', !d.mail && 'Auto replies for emails are off', !d.telegram && 'Telegram is off'].filter(Boolean);
@@ -23,9 +36,11 @@
         ${d.open.length ? d.open.map(r => html`<div class="list-i" style="align-items:flex-start"><div class="t">${head(r)}<p style="margin:6px 0">${r.short}</p>${/^Nothing/.test(r.did) ? '' : html`<p class="small muted" style="margin:0 0 6px">Told already: ${r.did}</p>`}
           ${r.kind === 'private' ? html`<p class="small">No AI read this. Open it and answer yourself.</p>` : html`<textarea class="input" rows="${r.draft ? 4 : 2}" data-t="${r.id}" aria-label="Answer to ${r.who || 'this person'}" placeholder="Write the answer">${r.draft}</textarea>`}
           <div class="row" style="margin-top:8px">${r.kind === 'private' ? '' : html`<button class="btn sm pri" data-send="${r.id}">Send</button>`}<button class="btn sm" data-done="${r.id}">Done, nothing to send</button><a class="btn sm" href="#/${r.go}">Open it</a></div></div></div>`) : html`<p>Nothing waits.</p>`}</div>
+      <div id="au-dk"></div>
       <div class="card"><h3>Done</h3>${d.list.length ? html`<div class="twrap"><table class="t"><thead><tr><th>When</th><th>Where</th><th>Who</th><th>What they wanted</th><th>What was done</th><th>By</th></tr></thead><tbody>${d.list.map(r => html`<tr><td>${when(r.at)}</td><td>${r.place}</td><td>${r.who}</td><td>${r.short}</td><td>${r.did}</td><td>${r.by === 'Aura' ? 'AI' : r.by}</td></tr>`)}</tbody></table></div>` : html`<p class="sub">Nothing yet.</p>`}</div>
       <div class="card"><div class="row sb"><h3>What the AI may know</h3>${d.may ? html`<button class="btn sm" data-facts>Change</button>` : ''}</div><p class="sub">It answers only from these facts, the open registrations and the known answers of the Social Desk. The better the facts, the fewer cases come to you.</p>${d.facts.map(f => html`<div class="list-i"><div class="t"><b>${f.topic}${f.on ? '' : ' (off)'}</b><small style="white-space:pre-wrap">${f.text}</small></div></div>`)}</div>
       <div class="card"><h3>Try it</h3><p class="sub">Write like somebody from outside. Nothing is sent.</p><div class="row"><select class="input" id="au-w" style="width:auto" aria-label="Where"><option value="message">Message</option><option value="comment">Comment</option><option value="email">Email</option></select></div><textarea class="input" id="au-t" rows="3" style="margin-top:8px" aria-label="Your test message" placeholder="Vai, next event kobe?"></textarea><div class="row" style="margin-top:8px"><button class="btn" data-try>See the answer</button></div><div id="au-o"></div></div></div>`);
+    desk($('#au-dk', m));
     m.onclick = async e => { const b = e.target.closest('button'); if (!b) return; const x = b.dataset; try {
       if ('on' in x) { if (!d.on && !await confirmBox('Answers by itself: on?', 'People outside get an answer of the AI at once, only from the facts on this page. Complaints, money, leave, resignations and partners wait for a person.', 'Switch on')) return; await run(b, 'auSet', 'switch', { on: !d.on }); return again(); }
       if (x.send) { const t = $$('[data-t]', m).filter(y => y.dataset.t === x.send)[0].value.trim(), r = d.open.filter(y => y.id === x.send)[0]; if (!t || !await confirmBox('Send this to ' + (r.who || 'this person') + '?', t, 'Send')) return; await run(b, 'auDo', x.send, 'send', t); return again(); }
