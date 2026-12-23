@@ -262,7 +262,7 @@
   /* ================================================================ projects */
   PAGES['fin-projects'] = async (m) => {
     put(m, html`<div class="pgrid">${[1, 2, 3, 4, 5, 6].map(() => html`<div class="card"><div class="skel" style="height:120px"></div></div>`)}</div>`);
-    let d; try { d = await api('finSummary', {}); } catch (e) { put(m, errorBox(e)); return; }
+    let d; try { d = await api('finSummary', {}); } catch (e) { put(m, errorBox(e)); return; } if (!document.body.contains(m)) return; // somebody went on to another page
     const f = S.finPF || { status: 'Active', q: '' };
     const draw = () => {
       const list = d.projects.filter(p => (!f.status || p.status === f.status) && (!f.fund || p.fund === f.fund) && (!f.board || p.board === f.board) && (!f.q || p.name.toLowerCase().indexOf(f.q.toLowerCase()) >= 0));

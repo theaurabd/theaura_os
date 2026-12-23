@@ -844,20 +844,21 @@
   /* ---------- dashboard */
   PAGES.dashboard = async (m) => {
     const L = S.boot.lists, f = S.dashF, locked = S.boot.me.scope === 'wing' && !S.boot.me.owner;
-    put(m, html`<div class="dash">
+    const hour = new Date().getHours(), hello = (hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening') + ', ' + String(S.boot.me.name || '').split(' ')[0];
+    put(m, html`<div class="dash"><header class="ov-hi"><h2>${hello}</h2><p>${nice(today())}. This is The Aura today.</p></header><div id="d-sys" class="sysrow"></div>
       <aside class="card filters"><h3>${ic('sliders')}Filters</h3><div class="fgrid-f">
         <div class="fld"><label class="f" for="df-period">Period</label><select class="input" id="df-period" data-df="period">${[['month', 'This month'], ['3m', 'Last 3 months'], ['6m', 'Last 6 months'], ['12m', 'Last 12 months'], ['all', 'All time']].map(o => html`<option value="${o[0]}" ${f.period === o[0] ? raw('selected') : ''}>${o[1]}</option>`)}</select></div>
         <div class="fld"><label class="f" for="df-wing">Wing</label><select class="input" id="df-wing" data-df="wing" ${locked ? raw('disabled') : ''}><option value="">All wings</option>${L.wings.map(w => html`<option ${f.wing === w || (locked && S.boot.me.wing === w) ? raw('selected') : ''}>${w}</option>`)}</select></div>
         <div class="fld"><label class="f" for="df-stage">Stage</label><select class="input" id="df-stage" data-df="stage"><option value="">All stages</option>${L.stages.map(w => html`<option ${f.stage === w ? raw('selected') : ''}>${w}</option>`)}</select></div>
         <div class="fld"><label class="f" for="df-gender">Gender</label><select class="input" id="df-gender" data-df="gender"><option value="">All</option>${['Female', 'Male', 'Other'].map(w => html`<option ${f.gender === w ? raw('selected') : ''}>${w}</option>`)}</select></div>
-      </div><button class="btn sm" data-clearf style="width:100%;justify-content:center">${ic('refresh')}Clear filters</button>
+      </div><button class="btn sm" data-clearf>${ic('refresh')}Clear filters</button>
       <div class="live"><i></i><span id="d-upd">Loading live data…</span></div></aside>
-      <div class="stack"><div id="d-sys" class="sysrow"></div><div class="stack" id="d-main">${dashSkeleton()}</div></div></div>`);
+      <div class="stack" id="d-main">${dashSkeleton()}</div></div>`);
     m.querySelector('.filters').addEventListener('change', e => { const k = e.target.dataset.df; if (k) { S.dashF[k] = e.target.value; loadDash(); } });
     m.querySelector('[data-clearf]').onclick = () => { S.dashF = { period: '3m' }; route(); };
     loadDash();
     const sys = (window.AuraApp.systems || []).filter(x => x.show());
-    if (sys.length) { put($('#d-sys'), html`${sys.map((x, i) => html`<a class="card sys" href="#/${x.href}" id="sys-${i}"><div class="sys-h">${ic(x.icon)}<b>${x.label}</b><span class="sp"></span>${ic('arrow')}</div><div class="sys-b"><div class="skel" style="height:38px"></div></div></a>`)}`);
+    if (sys.length) { $('#d-sys').style.setProperty('--n', [4, 3, 5].find(c => sys.length % c === 0) || (sys.length % 4 === 3 ? 4 : sys.length < 4 ? sys.length : 3)); put($('#d-sys'), html`${sys.map((x, i) => html`<a class="card sys" href="#/${x.href}" id="sys-${i}"><div class="sys-h">${ic(x.icon)}<b>${x.label}</b><span class="sp"></span>${ic('arrow')}</div><div class="sys-b"><div class="skel" style="height:38px"></div></div></a>`)}`);
       sys.forEach((x, i) => x.load().then(h => put($('#sys-' + i + ' .sys-b'), h)).catch(e => put($('#sys-' + i + ' .sys-b'), html`<span class="small muted">${e.message}</span>`))); }
   };
   const dashSkeleton = () => html`<div class="kpis">${[1, 2, 3, 4, 5].map(() => html`<div class="card kpi"><div class="skel" style="height:14px;width:60%"></div><div class="skel" style="height:30px;width:45%;margin-top:10px"></div></div>`)}</div>
