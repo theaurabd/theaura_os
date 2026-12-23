@@ -1678,7 +1678,8 @@
   /** What the page in the address bar is going to ask for. */
   function firstReads() { const n = decodeURIComponent(location.hash.replace(/^#\/?/, '')).split('/')[0] || 'dashboard'; return DEMO || !NEXT[n] ? [] : NEXT[n]().map(x => [x[0], x.slice(1)]); }
   /* When the first page is up, the other pages this person may open are fetched in the background, the most used first. One entry is one
-     request to Google, so a click never has to wait for a long one. Two run at a time, which leaves room for what the person asks for. */
+     request to Google, so a click never has to wait for a long one. One runs at a time, and none starts while the person waits for a page:
+     Google works slower the more is asked at once (measured on 23 Dec 2026: the same answer took 7 seconds alone and 48 in a crowd). */
   const WARM = [['members', 'attendance'], ['inbox', 'control'], ['tasks'], ['fin'], ['attendance-log', 'contributions'], ['gm', 'ca'], ['tasks-org'], ['cohort', 'gate'], ['wings', 'alerts'], ['tasks-team'],
     ['promotions', 'updates', 'recognition'], ['fin-requests', 'fin-ledger'], ['checkins', 'certificates'], ['templates', 'send-email'], ['tasks-structure'], ['blood-requests', 'donations', 'outbox'],
     ['fin-donations', 'fin-accounts'], ['health'], ['settings', 'access'], ['sheets']];
@@ -1691,10 +1692,12 @@
         const reads = [];
         list.shift().filter(n => navOk(NAVMAP[n])).forEach(n => (NEXT[n] ? NEXT[n]() : TBL[n] ? [['tabList', TBL[n].res]] : []).forEach(x => { if (!kept.has(keyOf(x[0], x.slice(1)))) reads.push(x); }));
         if (document.hidden) await new Promise(ok => document.addEventListener('visibilitychange', ok, { once: true }));
+        while (busyN > 0) await new Promise(ok => setTimeout(ok, 300));
+        if (turn !== warming || S.token !== token) return;
         await Promise.all(reads.map(x => fetchRead(x[0], x.slice(1), true).catch(() => {})));
       }
     };
-    setTimeout(lane, 1500); setTimeout(lane, 2300);          // not at the same moment, or the two would travel as one long request
+    setTimeout(lane, 1500);
   }
 
   /* ================================================================ shared with finance.js, tasks.js, cohort.js */
