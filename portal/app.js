@@ -159,10 +159,10 @@
   const groupOf = fn => READS[fn] || (/^(proj|va)[A-Z]/.test(fn) ? 'pr' : /^(fin|fee|due|item)/.test(fn) ? 'fin' : /^tk/.test(fn) ? 'tk' : /^gt/.test(fn) ? 'gt' : /^(co|sh)[A-Z]/.test(fn) ? 'co' : /^(tpl|mail|plan)/.test(fn) ? 'mail' : /^(acc|user|role|signOut)/.test(fn) ? 'acc' : /^(setting|sys|conn|control)/.test(fn) ? 'set' : 'os');
   let used = new Set(), touched = false, noBatch = DEMO, noVer = DEMO, busyN = 0, lastAt = 0;
 
-  async function post(fn, args) {
+  async function post(fn, args, quick) {
     let res;
     try {
-      res = await fetch(CFG.API_URL, { method: 'POST', body: JSON.stringify({ t: S.token, fn: fn, args: args }), redirect: 'follow', cache: 'no-store', credentials: 'omit' });
+      res = await fetch(CFG.API_URL, { method: 'POST', body: JSON.stringify(quick ? { t: S.token, fn: fn, args: args, q: 1 } : { t: S.token, fn: fn, args: args }), redirect: 'follow', cache: 'no-store', credentials: 'omit' });
     } catch (e) { throw new Error('Could not reach the server. Check your internet connection.'); }
     let j;
     try { j = await res.json(); } catch (e) { throw new Error('The server sent an unexpected answer. Is the API URL in config.js right?'); }
@@ -176,24 +176,26 @@
   }
   let queue = null;
   /** Reads asked for at the same moment go out as one request. */
-  function net(fn, args) {
+  function net(fn, args, box) {
     if (DEMO) return window.AURA_DEMO(fn, args);
     if (noBatch || (!READS[fn] && fn !== 'boot')) return post(fn, args).then(j => open_(j, fn));
     return new Promise((ok, no) => {
       if (!queue) { queue = []; setTimeout(flush, 0); }
-      queue.push({ fn: fn, args: args, ok: ok, no: no });
+      queue.push({ fn: fn, args: args, ok: ok, no: no, box: box || {} });
     });
   }
   async function flush() {
     const q = queue; queue = null;
-    const each = x => post(x.fn, x.args).then(j => x.ok(open_(j, x.fn))).catch(x.no);
-    for (let i = 0; i < q.length; i += 6) {
-      const part = q.slice(i, i + 6);
+    const got = (x, j) => { const d = open_(j, x.fn); x.box.stale = !!(j.stale || (d && d.stale)); x.ok(d); }, each = x => post(x.fn, x.args, x.box.q).then(j => got(x, j)).catch(x.no);
+    // Finance, Aura Tasks, the cohort and the gate are other sheets, each slow to open: one request each, side by side, so nobody waits for the sum of them
+    const lanes = {}, parts = []; q.forEach(x => { const g = READS[x.fn], l = /^(fin|tk|co|gt)$/.test(g) ? g : 'os'; (lanes[l] = lanes[l] || []).push(x); });
+    Object.keys(lanes).forEach(l => { for (let i = 0; i < lanes[l].length; i += 6) parts.push(lanes[l].slice(i, i + 6)); });
+    for (const part of parts) {
       if (part.length === 1) { each(part[0]); continue; }
-      post('batch', [part.map(x => [x.fn, x.args])]).then(j => {
+      post('batch', [part.map(x => x.box.q ? [x.fn, x.args, 1] : [x.fn, x.args])]).then(j => {
         if (!j.ok && /Unknown request/.test(j.error || '')) { noBatch = true; part.forEach(each); return; }
         const list = open_(j, 'batch');
-        part.forEach((x, n) => { try { x.ok(open_(list[n], x.fn)); } catch (e) { x.no(e); } });
+        part.forEach((x, n) => { try { got(x, list[n]); } catch (e) { x.no(e); } });
       }).catch(e => part.forEach(x => x.no(e)));
     }
   }
@@ -206,11 +208,14 @@
   }
   setInterval(() => paintLive(), 20000);
   function keep(key, data) { const s = JSON.stringify(data), old = kept.get(key); kept.set(key, { s: s, at: Date.now() }); lastAt = Date.now(); saveKept(); return !old || old.s !== s; }
+  /** A page this tab does not have yet asks for the last answer the server kept: it comes at once, is marked as older, and the new one is fetched right after it.
+      Once something was changed in this tab, only new answers are asked for. */
+  let changedHere = false;
   function fetchRead(fn, args, quiet) {
-    const key = keyOf(fn, args);
+    const key = keyOf(fn, args), box = { q: !changedHere && !kept.has(key) };
     if (flying.has(key)) return flying.get(key);
     if (!quiet) live(1);
-    const p = net(fn, args).then(d => ({ data: d, changed: keep(key, d) })).finally(() => { flying.delete(key); if (!quiet) live(-1); });
+    const p = net(fn, args, box).then(d => { const changed = keep(key, d); if (box.stale) kept.get(key).at = 0; return { data: d, changed: changed, stale: box.stale }; }).finally(() => { flying.delete(key); if (!quiet) live(-1); });
     flying.set(key, p); return p;
   }
   async function api(fn, ...args) {
@@ -222,16 +227,17 @@
       return d;
     }
     const key = keyOf(fn, args), hit = kept.get(key); used.add(key);
-    if (!hit) return (await fetchRead(fn, args)).data;
-    if (Date.now() - hit.at > FRESH) fetchRead(fn, args).then(r => { if (r.changed && used.has(key)) newer(); }).catch(() => {});
+    if (!hit) { const r = await fetchRead(fn, args); if (r.stale) fetchRead(fn, args).then(n => { if (n.changed) fresh_(key); }).catch(() => {}); return r.data; }
+    if (Date.now() - hit.at > FRESH) fetchRead(fn, args).then(r => { if (r.changed) fresh_(key); }).catch(() => {});
     return JSON.parse(hit.s);
   }
   /** A payment was just verified: its fee goes to Finance behind the page. Without this the timer does it within 15 minutes. */
   const paid = (fn, a) => (fn === 'inboxDo' && a[2] === true && ['applications', 'ca', 'promotions'].indexOf(a[0]) >= 0) || (fn === 'tabSave' && a[2] && a[2].Payment === 'Verified');
   const feesSoon = debounceLate(() => { net('feeSync', []).then(r => { if (r && r.n) { wrote('feeSync'); toast(r.msg, 'good'); } }).catch(() => {}); }, 1200);
+  function fresh_(key) { S.members = null; S.acts = null; S.finB = null; S.coB = null; if (used.has(key)) newer(); }
   /** After a change: its own area is fetched again, the rest is shown at once and checked behind the page. */
   function wrote(fn) {
-    const g = groupOf(fn);
+    const g = groupOf(fn); changedHere = true;
     kept.forEach((x, k) => { if (READS[k.slice(0, k.indexOf('['))] === g) kept.delete(k); else x.at = 0; });
     if (g === 'os') { S.members = null; S.acts = null; } if (g === 'fin') S.finB = null; if (g === 'co') S.coB = null;
   }
@@ -1657,14 +1663,14 @@
     S.token = token;
     try { sessionStorage.setItem('aura_t', token); } catch (e) {}
     put($('#root'), html`<div style="display:grid;place-items:center;min-height:100vh"><div class="muted">${ic('refresh')} Opening the Aura portal…</div></div>`);
-    const saved = DEMO ? null : loadKept(token);
-    if (more && more[0] && more[0].ok) { S.boot = more[0].data; first.forEach((x, i) => { const r = more[i + 1]; if (r && r.ok) { keep(keyOf(x[0], x[1]), r.data); if (r.data && r.data.stale) kept.get(keyOf(x[0], x[1])).at = 0; } }); }
+    const saved = DEMO ? null : loadKept(token), newBoot = () => { const want = location.hash; setTimeout(() => api('boot').then(b => { if (JSON.stringify(b) === JSON.stringify(S.boot)) return; S.boot = b; if (!touched && !$('.drawer,.modal')) { shell(); if (want && want !== location.hash && NAVMAP[decodeURIComponent(want.replace(/^#\/?/, '')).split('/')[0]]) location.hash = want; else route(true); } }).catch(() => {}), 50); };
+    if (more && more[0] && more[0].ok) { S.boot = more[0].data; first.forEach((x, i) => { const r = more[i + 1]; if (r && r.ok) { keep(keyOf(x[0], x[1]), r.data); if (r.stale || (r.data && r.data.stale)) kept.get(keyOf(x[0], x[1])).at = 0; } }); if (more[0].stale) newBoot(); }
     else if (saved) {
       const want = location.hash; S.boot = saved; shell(); route(); const got = location.hash;          // a page that is new for this person is opened once the fresh rights are here
       api('boot').then(b => { if (JSON.stringify(b) !== JSON.stringify(S.boot)) { S.boot = b; if (!touched && !$('.drawer,.modal')) { shell(); if (want && want !== got && location.hash === got) location.hash = want; else route(true); } } }).catch(() => {});
       warm(); return;
     } else {
-      try { const b = api('boot'); firstReads().forEach(x => fetchRead(x[0], x[1]).catch(() => {})); S.boot = await b; } catch (e) { if (e.code !== 'AUTH') loginView(e.message); return; }
+      try { const box = { q: true }, b = net('boot', [], box); firstReads().forEach(x => fetchRead(x[0], x[1]).catch(() => {})); S.boot = await b; if (box.stale) newBoot(); } catch (e) { if (e.code !== 'AUTH') loginView(e.message); return; }
     }
     shell(); route(); warm();
   }
