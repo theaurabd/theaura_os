@@ -27,6 +27,7 @@ window.AuraMailKit = function (settings) {
       Red: { a: '#D6283F', b: '#9C1428', fg: '#FFFFFF', sub: '#FFD9DE', pill: '#FFFFFF', pillFg: '#9C1428' },
       Sky: { a: '#1488B8', b: '#0E5E7A', fg: '#FFFFFF', sub: '#CDEFFB', pill: '#D3A129', pillFg: '#2B2000' }
     };
+    const p = mailPaint_(); if (p.own) { c.Green = { a: p.green, b: p.deep, fg: '#FFFFFF', sub: p.foot, pill: '#D3A129', pillFg: '#2B2000' }; c.Gold.pill = p.green; }
     return c[name] || c.Green;
   }
   const EMAIL_BANNERS = {
@@ -73,11 +74,22 @@ window.AuraMailKit = function (settings) {
   function emailBanner_(t) {
     const own = String(t.hero || '').trim();
     if (/^https?:\/\/\S+$/.test(own)) return emailImg_(own);
+    if (mailPaint_().own) return '';   // the ready pictures are green: with an own colour the headline is text
     const file = EMAIL_BANNERS[t.key], d = HERO_DEFAULTS[t.key] || [], base = String(setting_('Email banner link') || '').trim();
     if (!file || !/^https:/.test(base) || (own && own !== d[0]) || (t.colour && t.colour !== d[2])) return '';
     return base.replace(/\/*$/, '/') + file + '.jpeg';
   }
-  const MAIL_C = { ink: '#12332A', soft: '#4C675E', green: '#0D6B4F', deep: '#063D2F', gold: '#E8B23A', mint: '#E6F3ED', line: '#DCE8E2' };
+  function mailPaint_() {
+    const h = String((typeof vaMailColour_ === 'function' ? vaMailColour_() : setting_('Email colour')) || '').toLowerCase(); if (mailPaint_.c && mailPaint_.h === h) return mailPaint_.c;
+    const c = { own: false, ink: '#12332A', soft: '#4C675E', green: '#0D6B4F', deep: '#063D2F', gold: '#E8B23A', mint: '#E6F3ED', line: '#DCE8E2', page: '#DCEBE4', foot: '#A9CFC0', box: '#BFD3CA' };
+    if (/^#[0-9a-f]{6}$/.test(h)) {
+      const P = x => [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16)), mix = (x, y, t) => '#' + P(x).map((v, i) => ('0' + Math.round(v + (P(y)[i] - v) * t).toString(16)).slice(-2)).join('').toUpperCase(), w = '#ffffff', k = '#000000';
+      c.own = true; c.green = h.toUpperCase(); c.deep = mix(h, k, 0.45); c.ink = mix(mix(h, k, 0.6), '#222222', 0.5); c.soft = mix(h, '#555555', 0.75); c.mint = mix(h, w, 0.9); c.line = mix(h, w, 0.84); c.page = mix(h, w, 0.86); c.foot = mix(h, w, 0.72); c.box = mix(h, w, 0.7);
+    }
+    mailPaint_.h = h; mailPaint_.c = c; return c;
+  }
+  const MAIL_C = { get ink() { return mailPaint_().ink; }, get soft() { return mailPaint_().soft; }, get green() { return mailPaint_().green; }, get deep() { return mailPaint_().deep; }, get gold() { return mailPaint_().gold; },
+    get mint() { return mailPaint_().mint; }, get line() { return mailPaint_().line; }, get page() { return mailPaint_().page; }, get foot() { return mailPaint_().foot; }, get box() { return mailPaint_().box; } };
   const MAIL_FONT = "'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
   const mailTable_ = (rows, style) => '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="' + (style || '') + '">' + rows + '</table>';
   function mailButton_(label, url, main, look) {
@@ -99,7 +111,7 @@ window.AuraMailKit = function (settings) {
       ';padding-top:4px">' + c[1] + '</div></td>').join('') + '</tr>', 'margin:8px 0 22px');
   }
   function mailStats_(came, chances, hours, points, note) {
-    const mark = on => '<td width="38" height="38" align="center" valign="middle" style="width:38px;height:38px;' + (on ? 'background:' + MAIL_C.green : 'border:3px solid #BFD3CA;box-sizing:border-box') + '">' +
+    const mark = on => '<td width="38" height="38" align="center" valign="middle" style="width:38px;height:38px;' + (on ? 'background:' + MAIL_C.green : 'border:3px solid ' + MAIL_C.box + ';box-sizing:border-box') + '">' +
       (on ? '<span style="color:#ffffff;font-size:20px;line-height:38px;font-weight:bold">&#10003;</span>' : '&nbsp;') + '</td><td width="8"></td>';
     const line = (from, to) => '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 8px"><tr>' +
       Array.from({ length: to - from }, (_, i) => mark(from + i < came)).join('') + '</tr></table>';
@@ -226,13 +238,13 @@ window.AuraMailKit = function (settings) {
         (logo ? '<img src="' + logo + '" alt="The Aura" style="height:34px;width:auto;display:block">' : '<span style="font-weight:bold;color:' + MAIL_C.green + ';font-size:18px">The Aura</span>') +
         '</td></tr></table><div style="padding-top:34px;color:' + C.fg + ';font-family:Anton,Impact,\'Arial Narrow Bold\',sans-serif;font-size:46px;line-height:1.12;text-transform:uppercase">' + title + '</div></td></tr>';
     const contact = [site ? '<a href="https://' + escHtml_(site) + '" style="color:#FFFFFF;text-decoration:none">' + escHtml_(site) + '</a>' : '', escHtml_(setting_('Signature phone'))].filter(String).join(' &nbsp;&nbsp; ');
-    return '<div style="margin:0;padding:0;background:#DCEBE4">' + mailTable_('<tr><td align="center">' +
+    return '<div style="margin:0;padding:0;background:' + MAIL_C.page + '">' + mailTable_('<tr><td align="center">' +
       '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;width:100%;background:#FFFFFF;font-family:' + MAIL_FONT + ';text-align:left">' + head +
       '<tr><td style="padding:28px 32px 34px;color:' + MAIL_C.ink + ';font-size:16px;line-height:1.65">' +
       (tag ? '<div style="margin:0 0 16px;font-weight:bold;line-height:1.3;' + (urgent ? 'font-size:28px;color:#B3162B' : 'font-size:15px;color:' + MAIL_C.green) + '">' + tag + '</div>' : '') + inner +
       '<p style="margin:26px 0 0;font-size:15px;line-height:1.6;color:' + MAIL_C.soft + '">Warm regards,<br><b style="color:' + MAIL_C.ink + '">' + escHtml_(setting_('Signature name')) + '</b><br>' +
       escHtml_(setting_('Signature title')) + '</p></td></tr>' +
-      '<tr><td style="background:' + MAIL_C.deep + ';padding:30px 32px 32px;color:#A9CFC0;font-size:13px;line-height:1.8">' +
+      '<tr><td style="background:' + MAIL_C.deep + ';padding:30px 32px 32px;color:' + MAIL_C.foot + ';font-size:13px;line-height:1.8">' +
       '<div style="font-size:20px;line-height:1.3;font-weight:bold;color:#FFFFFF;padding-bottom:14px">Protecting today,<br>sustaining tomorrow!</div>' +
       (socials.length ? '<div style="padding-bottom:8px">' + socials.join(' &nbsp;&nbsp; ') + '</div>' : '') + contact + '<br>' +
       escHtml_(setting_('Mail account')) + '<br>' + escHtml_(setting_('Signature address')) +
