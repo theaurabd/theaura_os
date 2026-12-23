@@ -21,7 +21,7 @@
     setup: ['N', 'After the release: start with the first line that says To do. A click on its name opens the right page.'],
     drive: ['N', 'Find a file by its name. **Upload** puts a new one into the folder that is open.', '', 'Once a month look at the people who left and still open files, and press **Close all**.', 'drive.manage'],
     maker: ['N', 'Write in one line what you need and press **Make it**. It lies in the right folder at once. For a letter you can also write **Your own text**.'],
-    social: ['D', 'Look at the calendar. **New post** starts one; somebody else gives the OK.', 'social.edit', 'Answer the red messages yourself, they are never answered by a machine.', 'social.reply'],
+    social: ['D', 'Open the Planner. **Create post** starts one for The Aura or for Raising Voices; somebody else gives the OK.', 'social.edit', 'Open the Inbox. Answer the red messages yourself, they are never answered by a machine.', 'social.reply'],
     tasks: ['D', 'Your own tasks. **Submit work** when it is done, **I\'m blocked** when you cannot go on.'],
     'tasks-team': ['D', 'Look at submitted work: **Approve** or **Send back**. **New task** gives work to somebody.'],
     'tasks-org': ['W', 'Look for overdue tasks and for wings where nothing moves.'],
