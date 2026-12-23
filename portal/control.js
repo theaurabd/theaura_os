@@ -199,6 +199,7 @@
     const t0 = new Date(Date.now() + 24 * 3600e3), p2 = n => ('0' + n).slice(-2), tomorrow = t0.getFullYear() + '-' + p2(t0.getMonth() + 1) + '-' + p2(t0.getDate());
     put(m, html`<div class="stack"><div class="ed" style="grid-template-columns:340px minmax(0,1fr)"><div class="card">
       <label class="f" for="ms-k">Email</label><select class="input" id="ms-k">${I.templates.map(t => html`<option value="${t.key}" ${t.key === pre ? raw('selected') : ''}>${mailName(t)}</option>`)}</select>
+      ${I.from && I.from.length > 1 ? html`<label class="f" for="ms-from" style="margin-top:10px">From</label><select class="input" id="ms-from">${I.from.map(a => html`<option value="${a.key}" ${a.key === 'hr' ? raw('selected') : ''}>${a.name}, ${a.email}</option>`)}</select>` : ''}
       <label class="f" for="ms-a" style="margin-top:10px">Send to</label><select class="input" id="ms-a">${I.audiences.map(a => html`<option>${a}</option>`)}</select>
       <div id="ms-eb" class="hide"><label class="f" for="ms-e" style="margin-top:10px">Email address</label><input class="input" id="ms-e" type="email"></div>
       <label class="f" for="ms-c" style="margin-top:10px">Campaign name</label><input class="input" id="ms-c" placeholder="e.g. Eid greeting 2026"><p class="sub">Nobody gets the same email twice in one campaign, so sending again is safe.</p>
@@ -208,15 +209,15 @@
         <label class="f" for="ms-r">Repeat</label><select class="input" id="ms-r"><option>Once</option><option>Every week</option><option>Every month</option></select><p class="sub">The list of people is made when it goes out, so new members are included.</p></div>
       <div class="row" style="margin-top:12px"><button class="btn" id="ms-pv">Preview</button><button class="btn pri" id="ms-go" disabled>${ic('send')}<span>Send</span></button></div>
       <div id="ms-info" class="small" style="margin-top:12px"></div>
-      <div class="note" style="margin-top:12px">Emails go out from <b>${I.mailAccount}</b>${I.sendsNow ? ' right away' : ' with the next outbox run (every 15 minutes)'}. ${I.left !== null ? 'Sends left today: ' + I.left + '.' : ''} Waiting now: ${I.stats.waiting}.</div></div>
+      <div class="note" style="margin-top:12px">Emails go out from <b id="ms-box">${I.mailAccount}</b>${I.sendsNow ? ' right away' : ' with the next outbox run (every 15 minutes)'}. ${I.left !== null ? 'Sends left today: ' + I.left + '.' : ''} Waiting now: ${I.stats.waiting}.</div></div>
       <div class="card"><div class="small" id="ms-top">Press Preview to see one real email.</div><iframe class="preview" id="ms-f" sandbox="" title="Email preview" style="margin-top:8px"></iframe></div></div>
       <section class="card"><h3 style="margin-bottom:8px">Planned emails</h3><div id="plans"><div class="skel" style="height:60px"></div></div></section></div>`);
     let later = false;
-    const o = () => ({ key: $('#ms-k').value, audience: $('#ms-a').value, email: $('#ms-e').value, campaign: $('#ms-c').value, priority: $('#ms-p').value });
+    const o = () => ({ key: $('#ms-k').value, audience: $('#ms-a').value, email: $('#ms-e').value, campaign: $('#ms-c').value, priority: $('#ms-p').value, from: $('#ms-from') ? $('#ms-from').value : '' });
     const loadPlans = async () => { try { const x = await api('planList'); if ($('#plans')) put($('#plans'), planRows(x)); } catch (e) { if ($('#plans')) put($('#plans'), html`<p class="small muted">${e.message}</p>`); } };
     const again = () => { $('#ms-go').disabled = true; };
     m.oninput = e => { if (['ms-e', 'ms-c'].indexOf(e.target.id) >= 0) again(); };
-    m.onchange = e => { if (e.target.id === 'ms-a') $('#ms-eb').classList.toggle('hide', e.target.value !== 'One email address'); if (['ms-d', 'ms-t', 'ms-r'].indexOf(e.target.id) < 0) again(); };
+    m.onchange = e => { if (e.target.id === 'ms-from') $('#ms-box').textContent = (I.from.find(a => a.key === e.target.value) || {}).email || ''; if (e.target.id === 'ms-a') $('#ms-eb').classList.toggle('hide', e.target.value !== 'One email address'); if (['ms-d', 'ms-t', 'ms-r'].indexOf(e.target.id) < 0) again(); };
     m.onclick = async e => {
       const w = e.target.closest('[data-when]');
       if (w) { later = w.dataset.when === 'later'; $$('[data-when]', m).forEach(b => { const on = b === w; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); $('#ms-later').classList.toggle('hide', !later); $('#ms-go span').textContent = later ? 'Plan it' : 'Send'; return; }

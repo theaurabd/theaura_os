@@ -156,7 +156,7 @@
   const keyOf = (fn, args) => fn + JSON.stringify(args);
   /** Pages of version 3 name their own reads here: they are kept and shared like the others. looks = asked each time, changes nothing. */
   const addReads = (names, group, looks) => { names.forEach(n => { READS[n] = group; }); (looks || []).forEach(n => { LOOKS2[n] = 1; }); };
-  const groupOf = fn => READS[fn] || (/^(proj|va)[A-Z]/.test(fn) ? 'pr' : /^(fin|fee|due|item)/.test(fn) ? 'fin' : /^tk/.test(fn) ? 'tk' : /^gt/.test(fn) ? 'gt' : /^(co|sh)[A-Z]/.test(fn) ? 'co' : /^(tpl|mail|plan)/.test(fn) ? 'mail' : /^(acc|user|role|signOut)/.test(fn) ? 'acc' : /^(setting|sys|conn|control)/.test(fn) ? 'set' : 'os');
+  const groupOf = fn => READS[fn] || (/^(proj|va)[A-Z]/.test(fn) ? 'pr' : /^(fin|fee|due|item)/.test(fn) ? 'fin' : /^tk/.test(fn) ? 'tk' : /^gt/.test(fn) ? 'gt' : /^(co|sh)[A-Z]/.test(fn) ? 'co' : /^(tpl|mail|plan|room)/.test(fn) ? 'mail' : /^(acc|user|role|signOut)/.test(fn) ? 'acc' : /^(setting|sys|conn|control)/.test(fn) ? 'set' : 'os');
   let used = new Set(), touched = false, noBatch = DEMO, noVer = DEMO, busyN = 0, lastAt = 0;
 
   async function post(fn, args, quick) {

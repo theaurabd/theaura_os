@@ -457,6 +457,7 @@
     const ACT = {
       dup: () => start(m, READY[0], draft()),
       send: () => { if (look() !== E.saved) return toast('Save your changes first.', 'bad'); location.hash = '#/send-email/' + t.key; },
+      write: () => { if (look() !== E.saved) return toast('Save your changes first.', 'bad'); location.hash = '#/mailroom/write/' + t.key; },
       txt: () => {
         const x = modal('Email as text', 'Copy it, or change it here', html`<textarea class="input code" id="em-txt" style="min-height:360px" aria-label="Email as text">${draft().body}</textarea>`, html`<button class="btn" data-no>Cancel</button>${canEdit ? html`<button class="btn pri" data-ok>Use this text</button>` : ''}`, true), ok = x.querySelector('[data-ok]');
         x.querySelector('[data-no]').onclick = closeLayer; if (ok) ok.onclick = () => { const s = $('#em-txt').value; closeLayer(); useVersion({ subject: t.subject, hero: t.hero, tag: t.tag, colour: t.colour, body: s }); };
@@ -472,7 +473,7 @@
       }
     };
     function more(btn) {
-      menuAt(btn, [].concat(canEdit ? [['dup', 'Make a copy', 'As a new email']] : [], !t.isNew && !t.system && can('emails', 'send') ? [['send', 'Send to members', 'Choose who gets it']] : [], t.isNew ? [] : [['ver', 'Earlier versions', 'Bring an old one back']], [['txt', 'See as text', 'To copy the whole email']],
+      menuAt(btn, [].concat(canEdit ? [['dup', 'Make a copy', 'As a new email']] : [], !t.isNew && !t.system && can('emails', 'send') ? [['send', 'Send to members', 'Choose who gets it']] : [], !t.isNew && !t.system && can('mailroom', 'view') ? [['write', 'Write to one person', 'Opens in the Mail Room, from any account']] : [], t.isNew ? [] : [['ver', 'Earlier versions', 'Bring an old one back']], [['txt', 'See as text', 'To copy the whole email']],
         canEdit && t.system ? [['reset', 'Back to the original', 'Words and design']] : [], canEdit && !t.system ? [['ren', 'Rename', '']] : [], canEdit && !t.system && !t.isNew ? [['del', 'Delete this email', '']] : []), v => ACT[v]());
     }
 
