@@ -5,6 +5,10 @@
   const { html, put, $, $$, nice, num, errorBox, PAGES, api, run, modal, confirmBox, raw } = A;
   A.addReads(['auPage'], 'os', ['auTry']);
   A.addNav('Control', [['autopilot', 'AI answers', 'send', 'social', 'What the AI answers by itself, and what waits for you']]);
+  /* The cards for the planned posts are drawn here, quietly, by the browser of whoever may edit posts. */
+  const cards = async n => { const K = window.AuraCard; if (!K || !A.S.boot) { if (n < 20) setTimeout(() => cards(n + 1), 15000); return; } if (!A.can('social', 'edit') || A.DEMO) return; const k = 'aura_cards'; try { if (Date.now() - Number(localStorage.getItem(k) || 0) < 36e5) return; localStorage.setItem(k, String(Date.now())); } catch (e) { return; }
+    try { for (const c of await api('soCards')) { const cv = document.createElement('canvas'); await K.draw(cv, c); await api('soCard', c.id, K.jpg(cv)); } } catch (e) { console.warn('cards: ' + e.message); } };
+  setTimeout(() => cards(0), 25000);
   const when = t => nice(t.slice(0, 10)) + ', ' + t.slice(11, 16), GO = { answer: 'It would answer this by itself', like: 'It would only like this', nothing: 'It would read this and do nothing', person: 'It would send this to a person' };
   const head = r => html`<b>${r.who || 'Somebody'}</b><small>${r.place}, ${when(r.at)}</small>`;
   PAGES.autopilot = async m => {
