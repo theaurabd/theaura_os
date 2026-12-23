@@ -1708,5 +1708,5 @@
   let saved = ''; try { saved = sessionStorage.getItem('aura_t') || ''; } catch (e) {}
   // finance.js, tasks.js, cohort.js and control.js add their pages to the menu first
   const begin = () => { if (DEMO) start('demo-token'); else if (saved) start(saved); else loginView(); };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', begin); else begin();
+  if (document.readyState !== 'complete') document.addEventListener('DOMContentLoaded', begin); else begin(); // the files come with defer: the start waits until the last one has run
 })();
