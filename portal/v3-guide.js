@@ -9,6 +9,7 @@
     dashboard: ['D', 'Open it first. It shows the week, and what is new for you.'],
     inbox: ['D', 'Everything that waits for your yes or no. Read the checks beside a line before you decide.'],
     look: ['N', 'Your colours, text size, menu and dashboard. **For me** changes only what you see. Press **Save** to keep it, **Back to normal** to undo everything.'],
+    choices: ['N', 'At what hour the automatic work runs, what may be answered or approved alone, and the words Aura uses. Change it and press **Save**. **Back to normal** brings the first values.'],
     brief: ['D', 'What needs a decision, what waits and what is late. Press **Send it to me every morning** to get it as an email.'],
     ask: ['N', 'Write a question in English, Banglish or Bangla and press **Ask**. The answer names its source.'],
     library: ['N', 'The rules that hold today. Read a new one and press **I have read it**.'],

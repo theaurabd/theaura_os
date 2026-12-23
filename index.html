@@ -215,7 +215,14 @@ function signed(token) { var m = $('.msg'); if (m) { m.className = 'msg wait'; m
 /* ---------- pages ---------- */
 var TABS = [['home', 'Today', 'home'], ['tasks', 'Tasks', 'task'], ['activities', 'Events', 'list'], ['team', 'Team', 'team'], ['me', 'Me', 'me']];
 function tab() { var h = location.hash.slice(1); return h === 'journey' || TABS.some(function (t) { return t[0] === h; }) ? h : 'home'; }
+/** The colour the team chose in the portal. Without one the page keeps its green. */
+function wear(l) {
+  var s = $('#wear'), ok = l && ['light', 'dark'].every(function (k) { return Array.isArray(l[k]) && l[k].length === 4 && l[k].every(function (c) { return /^#[0-9a-f]{6}$/i.test(c); }); });
+  if (!ok) { if (s) s.textContent = ''; return; } if (!s) { s = document.createElement('style'); s.id = 'wear'; document.head.appendChild(s); }
+  var v = function (c) { return '{--brand:' + c[0] + ';--brandink:' + c[1] + ';--bsoft:' + c[2] + ';--hero:' + c[3] + '}'; }; s.textContent = ':root' + v(l.light) + ':root[data-aura="dark"]' + v(l.dark);
+}
 function draw() {
+  wear(D && D.look);
   if (!D) return;
   var on = tab(), nav = '<nav class="tabs" aria-label="Pages">' + TABS.map(function (t) { return '<a href="#' + t[0] + '"' + (t[0] === on || (on === 'journey' && t[0] === 'me') ? ' aria-current="page"' : '') + '>' + ic(t[2]) + t[1] + '</a>'; }).join('') + '</nav>';
   main.innerHTML = head(true) + nav + (trouble ? '<div class="note" role="status"><span>' + esc(trouble) + ' You are seeing the last saved version.</span><button data-do="refresh">Try again</button></div>' : '') +
