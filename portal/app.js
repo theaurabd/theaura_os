@@ -1712,6 +1712,8 @@
   // Aura's look is white + green. Dark mode only when the person picks it with the moon button.
   try { if (localStorage.getItem('aura_theme') === 'dark') document.documentElement.dataset.aura = 'dark'; } catch (e) {}
   if (!DEMO && window.top !== window.self) { document.body.textContent = 'Open the Aura portal in its own tab.'; return; }
+  // The portal's own files stay on this device (sw.js): opening it again needs no download. No data is kept there.
+  if (!DEMO && location.protocol === 'https:' && navigator.serviceWorker) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {}));
   let saved = ''; try { saved = sessionStorage.getItem('aura_t') || ''; } catch (e) {}
   // finance.js, tasks.js, cohort.js and control.js add their pages to the menu first
   const begin = () => { if (DEMO) start('demo-token'); else if (saved) start(saved); else loginView(); };
