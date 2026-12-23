@@ -255,7 +255,8 @@
   const NEXT = { dashboard: () => [['dashboard', S.dashF]], members: () => [['membersList']], attendance: () => [['tabList', 'activities']], activities: () => [['tabList', 'activities']], alerts: () => [['alerts']],
     wings: () => [['wings']], health: () => [['health']], templates: () => [['tplList']], 'send-email': () => [['mailInfo'], ['planList']], inbox: () => [['inbox']], control: () => [['controlGet'], ['planList']], access: () => [['accList']], settings: () => [['settingsGet']],
     fin: () => [['finBoot'], ['finSummary', { board: '' }]], fees: () => [['feeBoard']], 'fin-ledger': () => [['finBoot'], ['finLedger']], 'fin-requests': () => [['finBoot'], ['finRequests']], 'fin-donations': () => [['finBoot'], ['finDonations']], 'fin-accounts': () => [['finBoot'], ['finAccounts']],
-    tasks: () => [['tkMe']], 'tasks-team': () => [['tkLeader']], 'tasks-org': () => [['tkDash']], 'tasks-structure': () => [['tkStruct']], 'tasks-system': () => [['tkSys']], 'fin-settings': () => [['finSettingsGet']], certificates: () => [['tabList', 'certificates'], ['certTypes']], cohort: () => [['coBoot']], sheets: () => [['shList']], gate: () => [['gtBoot']], 'gate-lists': () => [['gtLists']] };
+    tasks: () => [['tkMe']], 'tasks-team': () => [['tkLeader']], 'tasks-org': () => [['tkDash']], 'tasks-structure': () => [['tkStruct']], 'tasks-system': () => [['tkSys']], 'fin-settings': () => [['finSettingsGet']], certificates: () => [['tabList', 'certificates'], ['certTypes']], cohort: () => [['coBoot']], sheets: () => [['shList']], gate: () => [['gtBoot']], 'gate-lists': () => [['gtLists']],
+    mailroom: () => [['roomBoot']], social: () => [['soPage', '', 7]], money: () => [['moneyPage', '']], autopilot: () => [['auPage']], ahead: () => [['aheadGet']], setup: () => [['setupGet']], projects: () => [['projList']], brief: () => [['briefGet', '']], telegram: () => [['tgPage']], workers: () => [['workers']], meetings: () => [['meetList']], partners: () => [['partList']], watch: () => [['watchGet']] };
   function aheadOf(name) { const n = NEXT[name] || (TBL[name] ? () => [['tabList', TBL[name].res]] : null); if (n && !DEMO) ahead(n()); }
 
   /* Kept answers survive a page reload in this tab only: not after sign-out, another sign-in, closing the tab or 30 minutes. */
@@ -1680,7 +1681,7 @@
   /* When the first page is up, the other pages this person may open are fetched in the background, the most used first. One entry is one
      request to Google, so a click never has to wait for a long one. One runs at a time, and none starts while the person waits for a page:
      Google works slower the more is asked at once (measured on 23 Dec 2026: the same answer took 7 seconds alone and 48 in a crowd). */
-  const WARM = [['members', 'attendance'], ['inbox', 'control'], ['tasks'], ['fin'], ['attendance-log', 'contributions'], ['gm', 'ca'], ['tasks-org'], ['cohort', 'gate'], ['wings', 'alerts'], ['tasks-team'],
+  const WARM = [['members', 'attendance'], ['inbox', 'control'], ['mailroom', 'autopilot', 'social'], ['tasks'], ['fin'], ['money', 'fees'], ['projects', 'brief'], ['setup', 'ahead'], ['attendance-log', 'contributions'], ['gm', 'ca'], ['tasks-org'], ['cohort', 'gate'], ['wings', 'alerts'], ['tasks-team'],
     ['promotions', 'updates', 'recognition'], ['fin-requests', 'fin-ledger'], ['checkins', 'certificates'], ['templates', 'send-email'], ['tasks-structure'], ['blood-requests', 'donations', 'outbox'],
     ['fin-donations', 'fin-accounts'], ['health'], ['settings', 'access'], ['sheets']];
   let warming = 0;
