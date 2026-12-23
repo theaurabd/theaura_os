@@ -360,7 +360,7 @@
   /* ================================================================ charts (SVG, no libraries) */
   const SER = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s5)', 'var(--s6)', 'var(--s7)', 'var(--s8)'];
   function niceMax(v) { if (!(v > 0)) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))), n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; }
-  function tipAt(box, x, y, h) { let t = box.querySelector('.tip'); if (!t) { t = document.createElement('div'); t.className = 'tip'; box.appendChild(t); } put(t, h); t.style.left = x + 'px'; t.style.top = y + 'px'; t.style.display = ''; }
+  function tipAt(box, x, y, h) { let t = box.querySelector('.tip'); if (!t) { t = document.createElement('div'); t.className = 'tip'; box.appendChild(t); } put(t, h); const z = parseFloat(document.documentElement.style.getPropertyValue('--zoom')) || 1; t.style.left = x / z + 'px'; t.style.top = y / z + 'px'; t.style.display = ''; }
   function tipOff(box) { const t = box.querySelector('.tip'); if (t) t.style.display = 'none'; }
   function axes(W, H, P, max, fmt) {
     let g = '';
@@ -846,70 +846,71 @@
   PAGES.dashboard = async (m) => {
     const L = S.boot.lists, f = S.dashF, locked = S.boot.me.scope === 'wing' && !S.boot.me.owner;
     const hour = new Date().getHours(), hello = (hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening') + ', ' + String(S.boot.me.name || '').split(' ')[0];
-    put(m, html`<div class="dash"><header class="ov-hi"><h2>${hello}</h2><p>${nice(today())}. This is The Aura today.</p></header><div id="d-sys" class="sysrow"></div>
-      <aside class="card filters"><h3>${ic('sliders')}Filters</h3><div class="fgrid-f">
+    const A = window.AuraApp, parts = { sys: () => html`<div id="d-sys" class="sysrow"></div>`, filters: () => html`<aside class="card filters"><h3>${ic('sliders')}Filters</h3><div class="fgrid-f">
         <div class="fld"><label class="f" for="df-period">Period</label><select class="input" id="df-period" data-df="period">${[['month', 'This month'], ['3m', 'Last 3 months'], ['6m', 'Last 6 months'], ['12m', 'Last 12 months'], ['all', 'All time']].map(o => html`<option value="${o[0]}" ${f.period === o[0] ? raw('selected') : ''}>${o[1]}</option>`)}</select></div>
         <div class="fld"><label class="f" for="df-wing">Wing</label><select class="input" id="df-wing" data-df="wing" ${locked ? raw('disabled') : ''}><option value="">All wings</option>${L.wings.map(w => html`<option ${f.wing === w || (locked && S.boot.me.wing === w) ? raw('selected') : ''}>${w}</option>`)}</select></div>
         <div class="fld"><label class="f" for="df-stage">Stage</label><select class="input" id="df-stage" data-df="stage"><option value="">All stages</option>${L.stages.map(w => html`<option ${f.stage === w ? raw('selected') : ''}>${w}</option>`)}</select></div>
         <div class="fld"><label class="f" for="df-gender">Gender</label><select class="input" id="df-gender" data-df="gender"><option value="">All</option>${['Female', 'Male', 'Other'].map(w => html`<option ${f.gender === w ? raw('selected') : ''}>${w}</option>`)}</select></div>
       </div><button class="btn sm" data-clearf>${ic('refresh')}Clear filters</button>
-      <div class="live"><i></i><span id="d-upd">Loading live data…</span></div></aside>
-      <div class="stack" id="d-main">${dashSkeleton()}</div></div>`);
-    m.querySelector('.filters').addEventListener('change', e => { const k = e.target.dataset.df; if (k) { S.dashF[k] = e.target.value; loadDash(); } });
-    m.querySelector('[data-clearf]').onclick = () => { S.dashF = { period: '3m' }; route(); };
+      <div class="live"><i></i><span id="d-upd">Loading live data…</span></div></aside>`, kpis: () => html`<div id="d-kpis">${dashSkeleton(0)}</div>`, cards: () => html`<div id="d-cards" class="dg">${dashSkeleton(1)}</div>`, mail: () => html`<div id="d-mail"></div>` };
+    put(m, html`<div class="dash" id="d-main"><header class="ov-hi ov-hr"><div><h2>${hello}</h2><p>${nice(today())}. This is The Aura today.</p></div>${A.menuNow && S.boot.look ? html`<a class="btn sm" href="#/look/dashboard" data-noprint>${ic('sliders')}Arrange</a>` : ''}</header>${dashNow(DASH.parts).map(p => parts[p[0]]())}</div>`);
+    if (A.dashPack) A.dashPack();
+    if (m.querySelector('.filters')) m.querySelector('.filters').addEventListener('change', e => { const k = e.target.dataset.df; if (k) { S.dashF[k] = e.target.value; loadDash(); } });
+    if (m.querySelector('[data-clearf]')) m.querySelector('[data-clearf]').onclick = () => { S.dashF = { period: ((A.look ? A.look().dash : 0) || {}).period || '3m' }; route(); };
     loadDash();
-    const sys = (window.AuraApp.systems || []).filter(x => x.show());
-    if (sys.length) { $('#d-sys').style.setProperty('--n', [4, 3, 5].find(c => sys.length % c === 0) || (sys.length % 4 === 3 ? 4 : sys.length < 4 ? sys.length : 3)); put($('#d-sys'), html`${sys.map((x, i) => html`<a class="card sys" href="#/${x.href}" id="sys-${i}"><div class="sys-h">${ic(x.icon)}<b>${x.label}</b><span class="sp"></span>${ic('arrow')}</div><div class="sys-b"><div class="skel" style="height:38px"></div></div></a>`)}`);
+    const sys = dashNow((A.systems || []).filter(x => x.show()).map(x => ['sys:' + x.href, x])).map(x => x[1]);
+    if (sys.length && $('#d-sys')) { $('#d-sys').style.setProperty('--n', [4, 3, 5].find(c => sys.length % c === 0) || (sys.length % 4 === 3 ? 4 : sys.length < 4 ? sys.length : 3)); put($('#d-sys'), html`${sys.map((x, i) => html`<a class="card sys" href="#/${x.href}" id="sys-${i}"><div class="sys-h">${ic(x.icon)}<b>${x.label}</b><span class="sp"></span>${ic('arrow')}</div><div class="sys-b"><div class="skel" style="height:38px"></div></div></a>`)}`);
       sys.forEach((x, i) => x.load().then(h => put($('#sys-' + i + ' .sys-b'), h)).catch(e => put($('#sys-' + i + ' .sys-b'), html`<span class="small muted">${e.message}</span>`))); }
   };
-  const dashSkeleton = () => html`<div class="kpis">${[1, 2, 3, 4, 5].map(() => html`<div class="card kpi"><div class="skel" style="height:14px;width:60%"></div><div class="skel" style="height:30px;width:45%;margin-top:10px"></div></div>`)}</div>
-    <div class="grid g3">${[1, 2, 3].map(() => html`<div class="card"><div class="skel" style="height:230px"></div></div>`)}</div>`;
+  const dashSkeleton = n => n ? html`${[1, 2, 3].map(() => html`<div class="card" data-size="m"><div class="skel" style="height:230px"></div></div>`)}` : html`<div class="kpis">${[1, 2, 3, 4, 5].map(() => html`<div class="card kpi"><div class="skel" style="height:14px;width:60%"></div><div class="skel" style="height:30px;width:45%;margin-top:10px"></div></div>`)}</div>`;
+  /** What the dashboard is made of. A person hides, orders and sizes it on the page "Look and layout" (v3-look.js). */
+  const DASH = { parts: [['sys', 'Systems'], ['filters', 'Filters'], ['kpis', 'Key numbers'], ['cards', 'Charts and lists'], ['mail', 'Email today']],
+    kpis: [['kpi:active', 'Active members'], ['kpi:hours', 'Volunteer hours'], ['kpi:held', 'Activities held'], ['kpi:rate', 'Attendance rate'], ['kpi:donors', 'Donors ready now']],
+    cards: [['c:rate', 'Attendance rate by month', 'm'], ['c:stage', 'Active members by stage', 'm'], ['c:join', 'Joins vs exits', 'm'], ['c:hrs', 'Volunteer hours by month', 'm'], ['c:type', 'Activities by type', 'm'], ['c:wing', 'Wing performance', 'm'], ['c:att', 'Needs attention', 's'], ['c:up', 'Coming up', 's'], ['c:top', 'Top volunteers', 's'], ['c:recent', 'Recent changes', 's']] };
+  const dashNow = list => window.AuraApp.dashNow ? window.AuraApp.dashNow(list, x => x[0]) : list;
   async function loadDash() {
-    const box = $('#d-main'); if (!box) return;
-    box.style.opacity = '.55';
+    const box = $('#d-main'); if (!box) return; const parts = () => ['#d-kpis', '#d-cards', '#d-mail'].map(x => $(x)).filter(Boolean), dim = v => parts().forEach(x => { x.style.opacity = v; });
+    dim('.55');
     let d;
-    try { d = await api('dashboard', S.dashF); } catch (e) { put(box, errorBox(e)); box.style.opacity = ''; return; }
+    try { d = await api('dashboard', S.dashF); } catch (e) { const p = parts(); dim(''); p.forEach((x, i) => put(x, i ? '' : errorBox(e))); return; }
     if (!$('#d-main')) return;
-    box.style.opacity = '';
+    dim('');
     const k = d.kpi, per = { month: 'this month', '3m': 'last 3 months', '6m': 'last 6 months', '12m': 'last 12 months', all: 'all time' }[d.filters.period];
     const tr = d.trend, labs = tr.map(t => monLab(t.m)), full = tr.map(t => nice(t.m + '-01').replace(/^1 /, ''));
     const rates = tr.map(t => t.rate), avgRate = rates.filter(v => v !== null);
-    put($('#d-upd'), html`Updated ${d.updated}`);
+    if ($('#d-upd')) put($('#d-upd'), html`Updated ${d.updated}`);
     const kpi = (lab, val, sub, icn, tn, cls) => html`<div class="card kpi"><div class="lab">${lab}</div><div class="ic tone-${tn}">${ic(icn)}</div><div class="val">${val}</div><div class="trend ${cls || ''}">${sub}</div></div>`;
-    put(box, html`
-      <div class="kpis">
-        ${kpi('Active members', num(k.active, 0), html`${k.joins ? '+' + k.joins : 'No'} joined · ${k.exits} left · ${per}`, 'users', 1, k.joins >= k.exits ? 'up' : 'down')}
-        ${kpi('Volunteer hours', num(k.hours), html`${num(k.eventHours)} at activities · ${num(k.contribHours)} other work`, 'clock', 2)}
-        ${kpi('Activities held', num(k.activities, 0), html`${num(k.people, 0)} members took part`, 'calendar', 3)}
-        ${kpi('Attendance rate', k.rate === null ? '—' : raw(esc(num(k.rate)) + '<small>%</small>'), html`Present or late, ${per}`, 'check', 5)}
-        ${kpi('Donors ready now', num(k.donorsReady, 0), html`${k.birthdays} birthdays this month`, 'drop', 4)}
-      </div>
-      <div class="grid g3">
-        <div class="card"><div class="card-h"><div><h3>${ic('pulse')}Attendance rate by month</h3><div class="sub">Share of expected people who came</div></div><span class="tag">Avg ${avgRate.length ? num(avgRate.reduce((a, b) => a + b, 0) / avgRate.length) + '%' : '—'}</span></div><div class="chart" id="c-rate"></div></div>
-        <div class="card"><div class="card-h"><div><h3>${ic('users')}Active members by stage</h3><div class="sub">Who is active right now</div></div><span class="tag">${num(k.active, 0)} active</span></div><div id="c-stage"></div></div>
-        <div class="card"><div class="card-h"><div><h3>${ic('up')}Joins vs exits</h3><div class="sub">New members and members who left, by month</div></div><span class="tag">${num(tr.reduce((a, t) => a + t.joins - t.exits, 0), 0) > 0 ? '+' : ''}${num(tr.reduce((a, t) => a + t.joins - t.exits, 0), 0)} net</span></div><div class="chart" id="c-join"></div>
-          <div class="legend"><span><i style="background:var(--s1)"></i>Joined</span><span><i style="background:var(--s4)"></i>Left</span></div></div>
-      </div>
-      <div class="grid g3">
-        <div class="card"><div class="card-h"><div><h3>${ic('clock')}Volunteer hours by month</h3><div class="sub">Activities plus approved contributions</div></div><span class="tag">${num(tr.reduce((a, t) => a + t.hrs, 0))} hrs</span></div><div class="chart" id="c-hrs"></div></div>
-        <div class="card"><div class="card-h"><div><h3>${ic('calendar')}Activities by type</h3><div class="sub">${per[0].toUpperCase() + per.slice(1)}</div></div><span class="tag">${num(k.activities, 0)} held</span></div><div id="c-type"></div></div>
-        <div class="card"><div class="card-h"><div><h3>${ic('layers')}Wing performance</h3><div class="sub">Average points per active member, ${per}</div></div><span class="tag">Best: ${d.wingPerf.slice().sort((a, b) => b.avg - a.avg)[0] ? d.wingPerf.slice().sort((a, b) => b.avg - a.avg)[0].wing.split(' ')[0] : '—'}</span></div><div id="c-wing"></div>
-          <div class="sub" style="margin-top:12px">${d.wingPerf.map(w => w.wing.split(' ')[0] + ': ' + num(w.hrs) + ' hrs').join(' · ')}</div></div>
-      </div>
-      <div class="grid g4">
-        <div class="card"><div class="card-h"><div><h3>${ic('alert')}Needs attention</h3><div class="sub">Click to open the list</div></div></div><ul class="att">${d.attention.map(a => html`<li><a href="#/${a.route}">${a.label}<span class="cnt ${a.count ? '' : 'z'}">${a.count}</span></a></li>`)}</ul></div>
-        <div class="card"><div class="card-h"><div><h3>${ic('calendar')}Coming up</h3><div class="sub">Next 30 days</div></div></div>${d.upcoming.length ? d.upcoming.map(a => html`<div class="list-i"><div class="when"><b>${+a.day.slice(8, 10)}</b><small>${monLab(a.day)}</small></div><div class="t"><b title="${a.name}">${a.name}</b><small class="one">${[a.type, a.wing, a.audience].filter(Boolean).join(' · ')}</small>${a.required === 'Mandatory' ? html`<small class="one" style="color:var(--good);font-weight:700">Mandatory</small>` : ''}</div></div>`) : html`<div class="empty">Nothing scheduled. Add activities to see them here.</div>`}</div>
-        <div class="card"><div class="card-h"><div><h3>${ic('trophy')}Top volunteers</h3><div class="sub">Most hours, ${per}</div></div></div><div id="c-top"></div></div>
-        <div class="card"><div class="card-h"><div><h3>${ic('list')}Recent changes</h3><div class="sub">Joins, promotions and exits</div></div></div>${d.recent.length ? d.recent.map(r => html`<div class="list-i"><span class="avatar">${initials(r.name)}</span><div class="t"><b>${r.name || r.id}</b><small class="one">${r.event}${r.to ? ' → ' + r.to : ''}</small><small class="one">${nice(r.day)}</small></div></div>`) : html`<div class="empty">No recent changes.</div>`}</div>
-      </div>
-      <div class="card row sb small"><span>${ic('mail')} Email today: <b>${d.email.today}</b> sent · <b>${d.email.waiting}</b> waiting · <b class="${d.email.failed ? '' : ''}">${d.email.failed}</b> failed</span><span>Recruitment mode: <b>${d.recruitmentMode || '—'}</b></span><span class="muted">Period: ${nice(d.filters.from)} – ${nice(d.filters.to)}</span></div>`);
+    const size = k => { const c = DASH.cards.find(x => x[0] === k); return window.AuraApp.dashSize ? window.AuraApp.dashSize(k, c[2]) : c[2]; };
+    const KPI = {
+      'kpi:active': () => kpi('Active members', num(k.active, 0), html`${k.joins ? '+' + k.joins : 'No'} joined · ${k.exits} left · ${per}`, 'users', 1, k.joins >= k.exits ? 'up' : 'down'),
+      'kpi:hours': () => kpi('Volunteer hours', num(k.hours), html`${num(k.eventHours)} at activities · ${num(k.contribHours)} other work`, 'clock', 2),
+      'kpi:held': () => kpi('Activities held', num(k.activities, 0), html`${num(k.people, 0)} members took part`, 'calendar', 3),
+      'kpi:rate': () => kpi('Attendance rate', k.rate === null ? '—' : raw(esc(num(k.rate)) + '<small>%</small>'), html`Present or late, ${per}`, 'check', 5),
+      'kpi:donors': () => kpi('Donors ready now', num(k.donorsReady, 0), html`${k.birthdays} birthdays this month`, 'drop', 4)
+    }, CARD = {
+      'c:rate': () => html`<div class="card" data-size="${size('c:rate')}"><div class="card-h"><div><h3>${ic('pulse')}Attendance rate by month</h3><div class="sub">Share of expected people who came</div></div><span class="tag">Avg ${avgRate.length ? num(avgRate.reduce((a, b) => a + b, 0) / avgRate.length) + '%' : '—'}</span></div><div class="chart" id="c-rate"></div></div>`,
+      'c:stage': () => html`<div class="card" data-size="${size('c:stage')}"><div class="card-h"><div><h3>${ic('users')}Active members by stage</h3><div class="sub">Who is active right now</div></div><span class="tag">${num(k.active, 0)} active</span></div><div id="c-stage"></div></div>`,
+      'c:join': () => html`<div class="card" data-size="${size('c:join')}"><div class="card-h"><div><h3>${ic('up')}Joins vs exits</h3><div class="sub">New members and members who left, by month</div></div><span class="tag">${num(tr.reduce((a, t) => a + t.joins - t.exits, 0), 0) > 0 ? '+' : ''}${num(tr.reduce((a, t) => a + t.joins - t.exits, 0), 0)} net</span></div><div class="chart" id="c-join"></div>
+          <div class="legend"><span><i style="background:var(--s1)"></i>Joined</span><span><i style="background:var(--s4)"></i>Left</span></div></div>`,
+      'c:hrs': () => html`<div class="card" data-size="${size('c:hrs')}"><div class="card-h"><div><h3>${ic('clock')}Volunteer hours by month</h3><div class="sub">Activities plus approved contributions</div></div><span class="tag">${num(tr.reduce((a, t) => a + t.hrs, 0))} hrs</span></div><div class="chart" id="c-hrs"></div></div>`,
+      'c:type': () => html`<div class="card" data-size="${size('c:type')}"><div class="card-h"><div><h3>${ic('calendar')}Activities by type</h3><div class="sub">${per[0].toUpperCase() + per.slice(1)}</div></div><span class="tag">${num(k.activities, 0)} held</span></div><div id="c-type"></div></div>`,
+      'c:wing': () => html`<div class="card" data-size="${size('c:wing')}"><div class="card-h"><div><h3>${ic('layers')}Wing performance</h3><div class="sub">Average points per active member, ${per}</div></div><span class="tag">Best: ${d.wingPerf.slice().sort((a, b) => b.avg - a.avg)[0] ? d.wingPerf.slice().sort((a, b) => b.avg - a.avg)[0].wing.split(' ')[0] : '—'}</span></div><div id="c-wing"></div>
+          <div class="sub" style="margin-top:12px">${d.wingPerf.map(w => w.wing.split(' ')[0] + ': ' + num(w.hrs) + ' hrs').join(' · ')}</div></div>`,
+      'c:att': () => html`<div class="card" data-size="${size('c:att')}"><div class="card-h"><div><h3>${ic('alert')}Needs attention</h3><div class="sub">Click to open the list</div></div></div><ul class="att">${d.attention.map(a => html`<li><a href="#/${a.route}">${a.label}<span class="cnt ${a.count ? '' : 'z'}">${a.count}</span></a></li>`)}</ul></div>`,
+      'c:up': () => html`<div class="card" data-size="${size('c:up')}"><div class="card-h"><div><h3>${ic('calendar')}Coming up</h3><div class="sub">Next 30 days</div></div></div>${d.upcoming.length ? d.upcoming.map(a => html`<div class="list-i"><div class="when"><b>${+a.day.slice(8, 10)}</b><small>${monLab(a.day)}</small></div><div class="t"><b title="${a.name}">${a.name}</b><small class="one">${[a.type, a.wing, a.audience].filter(Boolean).join(' · ')}</small>${a.required === 'Mandatory' ? html`<small class="one" style="color:var(--good);font-weight:700">Mandatory</small>` : ''}</div></div>`) : html`<div class="empty">Nothing scheduled. Add activities to see them here.</div>`}</div>`,
+      'c:top': () => html`<div class="card" data-size="${size('c:top')}"><div class="card-h"><div><h3>${ic('trophy')}Top volunteers</h3><div class="sub">Most hours, ${per}</div></div></div><div id="c-top"></div></div>`,
+      'c:recent': () => html`<div class="card" data-size="${size('c:recent')}"><div class="card-h"><div><h3>${ic('list')}Recent changes</h3><div class="sub">Joins, promotions and exits</div></div></div>${d.recent.length ? d.recent.map(r => html`<div class="list-i"><span class="avatar">${initials(r.name)}</span><div class="t"><b>${r.name || r.id}</b><small class="one">${r.event}${r.to ? ' → ' + r.to : ''}</small><small class="one">${nice(r.day)}</small></div></div>`) : html`<div class="empty">No recent changes.</div>`}</div>`
+    }, ks = dashNow(DASH.kpis).map(x => x[0]);
+    if ($('#d-kpis')) put($('#d-kpis'), html`<div class="kpis" style="--k:${Math.max(ks.length, 1)}">${ks.map(k => KPI[k]())}</div>`);
+    if ($('#d-cards')) { put($('#d-cards'), html`${dashNow(DASH.cards).map(x => CARD[x[0]]())}`); if (window.AuraApp.dashPack) window.AuraApp.dashPack(); }
+    if ($('#d-mail')) put($('#d-mail'), html`<div class="card row sb small"><span>${ic('mail')} Email today: <b>${d.email.today}</b> sent · <b>${d.email.waiting}</b> waiting · <b class="${d.email.failed ? '' : ''}">${d.email.failed}</b> failed</span><span>Recruitment mode: <b>${d.recruitmentMode || '—'}</b></span><span class="muted">Period: ${nice(d.filters.from)} – ${nice(d.filters.to)}</span></div>`);
     lineChart($('#c-rate'), labs, [{ name: 'Attendance rate', values: rates }], { fmt: v => num(v, 0) + '%', max: 100, full: full, label: 'Attendance rate by month' });
-    donut($('#c-stage'), d.byStage, { center: 'active', label: 'Active members by stage' });
+    if ($('#c-stage')) donut($('#c-stage'), d.byStage, { center: 'active', label: 'Active members by stage' });
     barChart($('#c-join'), labs, [{ name: 'Joined', values: tr.map(t => t.joins), color: 'var(--s1)' }, { name: 'Left', values: tr.map(t => t.exits), color: 'var(--s4)' }], { full: full, label: 'Joins vs exits' });
     barChart($('#c-hrs'), labs, [{ name: 'Hours', values: tr.map(t => t.hrs), color: 'var(--s2)' }], { full: full, label: 'Volunteer hours by month' });
-    donut($('#c-type'), d.byType, { center: 'activities', label: 'Activities by type' });
-    hbars($('#c-wing'), d.wingPerf.map(w => ({ k: w.wing, v: w.avg })), { color: 'var(--s1)' });
-    put($('#c-top'), d.top.length ? html`${d.top.map((t, i) => html`<div class="list-i"><span class="rank ${i < 3 ? 'r' + (i + 1) : ''}">${i + 1}</span><div class="t">${can('members', 'view') ? html`<a href="#/member/${encodeURIComponent(t.id)}"><b>${t.name}</b></a>` : html`<b>${t.name}</b>`}<small>${t.id}</small></div><b>${num(t.hrs)} h</b></div>`)}` : html`<div class="empty">No hours recorded in this period.</div>`);
+    if ($('#c-type')) donut($('#c-type'), d.byType, { center: 'activities', label: 'Activities by type' });
+    if ($('#c-wing')) hbars($('#c-wing'), d.wingPerf.map(w => ({ k: w.wing, v: w.avg })), { color: 'var(--s1)' });
+    if ($('#c-top')) put($('#c-top'), d.top.length ? html`${d.top.map((t, i) => html`<div class="list-i"><span class="rank ${i < 3 ? 'r' + (i + 1) : ''}">${i + 1}</span><div class="t">${can('members', 'view') ? html`<a href="#/member/${encodeURIComponent(t.id)}"><b>${t.name}</b></a>` : html`<b>${t.name}</b>`}<small>${t.id}</small></div><b>${num(t.hrs)} h</b></div>`)}` : html`<div class="empty">No hours recorded in this period.</div>`);
   }
 
   /* ---------- members */
@@ -1565,10 +1566,10 @@
   /* ================================================================ shell & router */
   function setTitle(t, sub, icon) { const h = $('#ptitle'); if (h) put(h, html`<div class="ic">${ic(icon || 'grid')}</div><div><h1>${t}</h1>${sub ? html`<p>${sub}</p>` : ''}</div>`); document.title = t + ' · The Aura'; }
   function shell() {
-    const b = S.boot, me = b.me, vis = b.visible;
-    const navH = NAV.map(g => { const items = g[1].filter(x => navOk(NAVMAP[x[0]])); return items.length ? html`<div class="nav-g"><span>${g[0]}</span><nav class="nav">${items.map(x => html`<a href="#/${x[0]}" data-r="${x[0]}">${ic(x[2])}${x[1]}</a>`)}</nav></div>` : ''; });
-    put($('#root'), html`<div class="app"><aside class="side" id="side"><a class="brand" href="#/dashboard" aria-label="The Aura, home"><img class="logo-wide" src="logo-wide.png" alt="The Aura"><small>Operations portal</small></a>${navH}
-        <div class="side-foot">Protecting Today, Sustaining Tomorrow<br><span class="muted">Portal v${b.version}${DEMO ? ' · demo data' : ''}</span></div></aside>
+    const b = S.boot, me = b.me, vis = b.visible, A = window.AuraApp; if (A.onShell) A.onShell(); const lk = (b.look || {}).org || {};
+    const navOf = () => (A.menuNow ? A.menuNow(NAV) : NAV).map(g => { const items = g[1].filter(x => navOk(NAVMAP[x[0]])); return items.length ? html`<div class="nav-g"><span>${A.groupName ? A.groupName(g[0]) : g[0]}</span><nav class="nav">${items.map(x => html`<a href="#/${x[0]}" data-r="${x[0]}">${ic(x[2])}${NAVMAP[x[0]].label}</a>`)}</nav></div>` : ''; });
+    put($('#root'), html`<div class="app"><aside class="side" id="side"><a class="brand" href="#/dashboard" aria-label="The Aura, home"><img class="logo-wide" src="logo-wide.png" alt="The Aura"><small>${lk.sub || 'Operations portal'}</small></a><div id="navs">${navOf()}</div>
+        <div class="side-foot">${lk.motto || 'Protecting Today, Sustaining Tomorrow'}<br><span class="muted">Portal v${b.version}${DEMO ? ' · demo data' : ''}</span></div></aside>
       <div class="main"><header class="top" id="top"><button class="icon-btn burger" id="burger" aria-label="Menu">${ic('menu')}</button><div class="title" id="ptitle"></div><span class="sp"></span>
         ${true ? html`<div class="search">${ic('search')}<input id="gsearch" placeholder="${vis.indexOf('members') >= 0 ? 'Search members or pages' : 'Search pages'}" autocomplete="off" aria-label="Search"><kbd>Ctrl K</kbd><div class="results hide" id="gres"></div></div>` : ''}
         ${b.org.sheetUrl ? html`<a class="icon-btn" href="${b.org.sheetUrl}" target="_blank" rel="noopener" title="Open the Google Sheet" aria-label="Open the Google Sheet">${ic('sheet')}</a>` : ''}
@@ -1576,8 +1577,9 @@
         <button class="icon-btn" id="pprint" title="Print this page or save it as a PDF" aria-label="Print or save as PDF">${ic('print')}</button>
         <button class="icon-btn" id="theme" title="Dark / light" aria-label="Switch dark or light mode">${ic(document.documentElement.dataset.aura === 'dark' ? 'sun' : 'moon')}</button>
         <div class="me" id="mebtn" tabindex="0" role="button" aria-label="Account">${me.picture ? html`<img src="${me.picture}" alt="" referrerpolicy="no-referrer">` : html`<span class="avatar">${initials(me.name || me.email)}</span>`}<div><b>${me.name || me.email.split('@')[0]}</b><small>${me.role}${me.scope === 'wing' && me.wing ? ' · ' + me.wing : ''}</small></div></div>
-        <div class="menu hide" id="menu"><div class="small muted" style="padding:6px 10px">${me.email}</div>${me.memberId && can('members', 'view') ? html`<a href="#/member/${encodeURIComponent(me.memberId)}">${ic('user')}My member profile</a>` : ''}${b.org.sheetUrl ? html`<a class="only-s" href="${b.org.sheetUrl}" target="_blank" rel="noopener">${ic('sheet')}Open the Google Sheet</a>` : ''}<button class="only-s" data-press="pprint">${ic('print')}Print this page</button><button class="only-s" data-press="theme">${ic('moon')}Dark or light</button><button id="signout">${ic('logout')}Sign out</button></div></header>
+        <div class="menu hide" id="menu"><div class="small muted" style="padding:6px 10px">${me.email}</div>${me.memberId && can('members', 'view') ? html`<a href="#/member/${encodeURIComponent(me.memberId)}">${ic('user')}My member profile</a>` : ''}${b.org.sheetUrl ? html`<a class="only-s" href="${b.org.sheetUrl}" target="_blank" rel="noopener">${ic('sheet')}Open the Google Sheet</a>` : ''}<button class="only-s" data-press="pprint">${ic('print')}Print this page</button><button class="only-s" data-press="theme">${ic('moon')}Dark or light</button>${b.look ? html`<a href="#/look">${ic('sliders')}Look and layout</a>` : ''}<button id="signout">${ic('logout')}Sign out</button></div></header>
         <main class="content" id="content" tabindex="-1"></main></div></div>`);
+    A.redrawMenu = () => { put($('#navs'), html`${navOf()}`); $$('.nav a').forEach(a => a.classList.toggle('on', a.dataset.r === S.route)); };
     $('#theme').onclick = () => { const d = document.documentElement.dataset.aura === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.aura = d; try { localStorage.setItem('aura_theme', d); } catch (e) {} put($('#theme'), ic(d === 'dark' ? 'sun' : 'moon')); };
     $('#pprint').onclick = () => { const c = $('#content').cloneNode(true); $$('button,input,select,textarea,.tbar,.pager,.filters,[data-noprint]', c).forEach(x => x.remove());
       printDoc(document.title.split(' · ')[0], raw(c.innerHTML), { sub: ($('#ptitle p') || {}).textContent || '' }); };
@@ -1704,7 +1706,7 @@
   /* ================================================================ shared with finance.js, tasks.js, cohort.js */
   window.AuraApp = { S, html, raw, esc, put, $, $$, num, nice, today, can, copy, csv, tsv, takaWords, tk, printDoc, printTable, ptable, popMenu, waLink, ic, toast,
     drawer, modal, closeLayer, confirmBox, askText, tone, pill, lineChart, barChart, donut, hbars, Table, field, readForm, errorBox, PAGES, AFTER, addNav, addRoute, addReads,
-    showQr, setTitle, mayOpen: n => navOk(NAVMAP[n]), menu: () => NAV, navGroupAfter: g => { const i = NAV.findIndex(x => x[0] === g); return NAV[i + 1] ? NAV[i + 1][0] : ''; }, route: () => route(), api, run, debounce, initials, monLab, MO, Safe, systems: [] };
+    showQr, setTitle, mayOpen: n => navOk(NAVMAP[n]), menu: () => NAV, navGroupAfter: g => { const i = NAV.findIndex(x => x[0] === g); return NAV[i + 1] ? NAV[i + 1][0] : ''; }, route: () => route(), api, run, debounce, initials, monLab, MO, Safe, systems: [], pages: NAVMAP, dash: DASH, redraw: again => { shell(); route(again); } };
 
   /* ================================================================ init */
   // Aura's look is white + green. Dark mode only when the person picks it with the moon button.
