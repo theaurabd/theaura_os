@@ -71,6 +71,7 @@
     promotions: ['N', 'Who becomes CM or EM.'],
     updates: ['W', 'Members changed their data. Look at old and new, then say yes or no.', 'updates.approve'],
     blood: ['N', 'Somebody needs blood: choose the group and the place, and call the first in the list. Then **Log this request**.'],
+    'blood-desk': ['D', 'Every request for blood and its next step. Press the green button, or let it run by itself.', '', 'Write down a request that came by phone with **New request**.', 'blood.send'],
     'blood-requests': ['D', 'Open requests. Close them when blood was found.'],
     donations: ['N', 'Write down every donation, so nobody is called too early.'],
     impact: ['M', 'Numbers for sponsors. **Print / save as PDF** gives you the page.'],
