@@ -7,7 +7,9 @@
   const BAD = ['query', 'rejected', 'at risk', 'overdue', 'blocked', 'late', 'returned', 'not given'];
   const WARN = ['pending', 'pending review', 'in progress', 'not started', 'draft', 'in design', 'in qa', 'planned'];
   const toneOf = v => { const s = String(v || '').trim().toLowerCase(); return GOOD.indexOf(s) >= 0 ? 'good' : BAD.indexOf(s) >= 0 ? 'bad' : WARN.indexOf(s) >= 0 ? 'warn' : ''; };
-  const notReady = (e) => html`<div class="card"><div class="empty">${ic('folder')}<b>${/No .* sheet was found|not connected|cohort folder/i.test(e.message) ? 'Cohort sheets not found yet' : 'Could not load this page'}</b>${e.message}${can('cohort', 'scan') ? html`<br><button class="btn sm pri" data-scan style="margin-top:10px">${ic('search')}Find cohort sheets</button>` : ''}</div></div>`;
+  // the search button only where a search can help. A sheet that is not shared needs the owner of the folder, and a page that did not load needs a second try
+  const notReady = (e) => { const none = /No .*(sheets?|tracker) (was|were) found|cohort folder/i.test(e.message), shut = e.code === 'CLOSED' || /not shared with the portal/i.test(e.message); return html`<div class="card"><div class="empty">${ic(shut ? 'shield' : 'folder')}<b>${shut ? 'Not shared with the portal yet' : none ? 'Cohort sheets not found yet' : 'This did not load'}</b>${e.message}${none && can('cohort', 'scan') ? html`<br><button class="btn sm pri" data-scan style="margin-top:10px">${ic('search')}Find cohort sheets</button>` : shut ? '' : html`<br><button class="btn sm" data-again style="margin-top:10px">Try again</button>`}</div></div>`; };
+  const load2 = async f => { try { return await f(); } catch (e) { if (e.code || /not shared|was found|were found|does not allow/i.test(e.message)) throw e; await new Promise(r => setTimeout(r, 1500)); return f(); } };
 
   A.addNav('CA cohort', [
     ['cohort', 'Cohort overview', 'star', 'cohort', 'Phase tracker, milestones and leaderboard'],
@@ -66,17 +68,18 @@
 
   /* ------------------------------------------------------------------ boot and shared pieces */
   const teamLabel = (b, code) => { const t = b.teams.find(x => x.team === String(code || '').toUpperCase() && x.name); return t ? t.name + ' (' + t.team + ')' : code; };
-  const CB = () => S.coB || (S.coB = api('coBoot').catch(e => { S.coB = null; throw e; }));
+  const CB = () => S.coB || (S.coB = load2(() => api('coBoot')).catch(e => { S.coB = null; throw e; }));
   async function scan(btn, after) { try { await run(btn, 'coScan'); S.coB = null; after && after(); } catch (e) {} }
   const phaseSel = (b, ph) => b.phases.length > 1 ? html`<select class="input" id="co-ph" style="width:auto">${b.phases.map(p => html`<option value="${p}" ${p === ph ? raw('selected') : ''}>Phase ${p}</option>`)}</select>` : html`<span class="phase-l">Phase ${ph}</span>`;
   const saver = (ph, team, view) => (row, col, value) => api('coSave', { phase: ph, team: team, view: view, row: row.r, col: col, value: value, fp: row.fp });
   function tabsView(m, b, ph, team, views, key) {
-    const cur = S[key] && views.find(x => x.key === S[key]) ? S[key] : views[0].key;
+    const file = k => (b.views.find(v => v.key === k) || {}).file, shut = k => (b.closed || []).some(x => x.kind === file(k) && x.phase === ph && (!team || x.team === team)), free = views.find(x => !shut(x.key)) || views[0];      // a tab whose sheet is not shared is never the first one
+    const cur = S[key] && views.find(x => x.key === S[key]) && !shut(S[key]) ? S[key] : free.key;
     put(m.querySelector('#co-tabs'), html`<div class="tabs">${views.map(x => html`<button data-view="${x.key}" class="${x.key === cur ? 'on' : ''}">${x.label}</button>`)}</div><div class="card" id="co-grid"></div>`);
     const load = async view => {
       S[key] = view; $$('[data-view]', m).forEach(x => x.classList.toggle('on', x.dataset.view === view));
       const g = $('#co-grid'); put(g, html`<div class="skel" style="height:260px"></div>`);
-      let d; try { d = await api('coView', ph, team, view); } catch (e) { put(g, notReady(e)); return; }
+      let d; try { d = await load2(() => api('coView', ph, team, view)); } catch (e) { put(g, notReady(e)); const ag = g.querySelector('[data-again]'); if (ag) ag.onclick = ev => { ev.stopPropagation(); load(view); }; return; }
       const canEdit = Object.keys(d.edit || {}).length > 0;
       Grid(g, d, { onSave: canEdit ? saver(ph, team, view) : null, title: d.title || d.label, name: (team ? team + '-' : '') + view, tools: d.canAdd ? html`<button class="btn sm pri" data-addrow>${ic('plus')}Add row</button>` : '' });
       const ad = g.querySelector('[data-addrow]'); if (ad) ad.onclick = () => addRow(d, ph, team, view, () => load(view));
@@ -96,7 +99,7 @@
   PAGES.cohort = async (m) => {
     put(m, html`<div class="card"><div class="skel" style="height:300px"></div></div>`);
     let b; try { b = await CB(); } catch (e) { put(m, notReady(e)); return; }
-    m.onclick = e => { const s = e.target.closest('[data-scan]'); if (s) scan(s, () => PAGES.cohort(m)); const tc = e.target.closest('[data-team]'); if (tc) { S.coTeam = tc.dataset.team; location.hash = '#/cohort-team'; } };
+    m.onclick = e => { const s = e.target.closest('[data-scan]'); if (s) scan(s, () => PAGES.cohort(m)); if (e.target.closest('[data-again]')) PAGES.cohort(m); const tc = e.target.closest('[data-team]'); if (tc) { S.coTeam = tc.dataset.team; location.hash = '#/cohort-team'; } };
     if (!b.phases.length) { put(m, notReady(new Error('No cohort sheets were found yet. They are found by name, for example "P1 Phase Tracker" and "Team Agami_P1_Cash Flow".'))); return; }
     const ph = S.coPh && b.phases.indexOf(S.coPh) >= 0 ? S.coPh : b.phases[b.phases.length - 1];
     A.setTitle(b.name, 'Phase tracker, milestones and leaderboard' + (b.limited ? ' · your teams: ' + b.myTeams.join(', ') : ''), 'star');
@@ -104,7 +107,7 @@
         <div class="row">${b.trackers[ph] ? html`<a class="btn" href="${b.trackers[ph]}" target="_blank" rel="noopener">${ic('sheet')}Tracker</a>` : ''}${b.summaryUrl && !b.limited ? html`<a class="btn" href="${b.summaryUrl}" target="_blank" rel="noopener">${ic('trophy')}Summary</a>` : ''}${b.can.scan ? html`<button class="btn" data-scan title="Look for new phase or team sheets in the cohort folder">${ic('search')}Find new sheets</button>` : ''}</div></div>
       <div id="co-cards"><div class="skel" style="height:140px"></div></div><div id="co-tabs"></div></div>`);
     const ps = $('#co-ph'); if (ps) ps.onchange = () => { S.coPh = ps.value; PAGES.cohort(m); };
-    api('coView', ph, '', 'tracker').then(d => {
+    load2(() => api('coView', ph, '', 'tracker')).then(d => {
       const ci = n => d.cols.indexOf(n), g = (r, n) => ci(n) >= 0 ? r.v[ci(n)] : '';
       put($('#co-cards'), html`${d.kpis.length ? html`<div class="minikpis">${d.kpis.map(k => html`<div><small>${k.label}</small><b>${k.value}</b></div>`)}</div>` : ''}
         <div class="pgrid">${d.rows.map(r => { const prog = parseInt(g(r, 'Task progress'), 10) || 0; return html`<button class="pcard" data-team="${g(r, 'Team')}"><div class="row sb"><b>${teamLabel(b, g(r, 'Team'))}</b>${g(r, 'Status') ? html`<span class="pill ${toneOf(g(r, 'Status'))}">${g(r, 'Status')}</span>` : ''}</div>
@@ -120,7 +123,7 @@
   PAGES['cohort-team'] = async (m) => {
     put(m, html`<div class="card"><div class="skel" style="height:300px"></div></div>`);
     let b; try { b = await CB(); } catch (e) { put(m, notReady(e)); return; }
-    m.onclick = e => { const s = e.target.closest('[data-scan]'); if (s) scan(s, () => PAGES['cohort-team'](m)); };
+    m.onclick = e => { const s = e.target.closest('[data-scan]'); if (s) scan(s, () => PAGES['cohort-team'](m)); if (e.target.closest('[data-again]')) PAGES['cohort-team'](m); };
     if (!b.teams.length) { put(m, notReady(new Error(b.limited ? 'No team sheets were found for your teams.' : 'No team sheets were found yet.'))); return; }
     const ph = S.coPh && b.phases.indexOf(S.coPh) >= 0 ? S.coPh : b.phases[b.phases.length - 1];
     const teams = b.teams.filter(t => t.phase === ph).map(t => t.team).sort(), team = S.coTeam && teams.indexOf(S.coTeam) >= 0 ? S.coTeam : teams[0], T = b.teams.find(t => t.phase === ph && t.team === team) || { links: {} };
@@ -138,7 +141,7 @@
   PAGES['cohort-desk'] = async (m) => {
     put(m, html`<div class="card"><div class="skel" style="height:300px"></div></div>`);
     let b; try { b = await CB(); } catch (e) { put(m, notReady(e)); return; }
-    m.onclick = e => { const s = e.target.closest('[data-scan]'); if (s) scan(s, () => PAGES['cohort-desk'](m)); };
+    m.onclick = e => { const s = e.target.closest('[data-scan]'); if (s) scan(s, () => PAGES['cohort-desk'](m)); if (e.target.closest('[data-again]')) PAGES['cohort-desk'](m); };
     if (!b.phases.length) { put(m, notReady(new Error('No phase tracker was found yet.'))); return; }
     const ph = S.coPh && b.phases.indexOf(S.coPh) >= 0 ? S.coPh : b.phases[b.phases.length - 1];
     put(m, html`<div class="stack"><div class="row sb">${phaseSel(b, ph)}${b.trackers[ph] ? html`<a class="btn" href="${b.trackers[ph]}" target="_blank" rel="noopener">${ic('sheet')}Open the tracker</a>` : ''}</div><div id="co-tabs"></div></div>`);
