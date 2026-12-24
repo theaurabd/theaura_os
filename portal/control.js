@@ -16,7 +16,9 @@
   const day = t => { const d = String(t || '').slice(0, 10); return d === today() ? 'today' : nice(d); };
   const when = t => t ? day(t) + ', ' + clock(t) : '';
   const tplName = k => window.AuraMail ? window.AuraMail.title({ key: k, system: true }) : k;
-  const mailName = t => window.AuraMail ? (t.system ? window.AuraMail.groupOf(t) + ': ' : '★ ') + window.AuraMail.title(t) : t.key;
+  const mailName = t => window.AuraMail ? (t.system ? window.AuraMail.groupOf(t) + ': ' : t.group ? '' : '★ ') + window.AuraMail.title(t) : t.key;
+  /** Own emails first, then the ready ones, then the automatic ones, each under its heading. */
+  const mailGroups = L => { const G = {}, M = window.AuraMail, of = t => M ? M.groupOf(t) : t.system ? 'Automatic emails' : 'Your emails', rank = t => t.system ? 2 : t.group ? 1 : 0; L.slice().sort((a, b) => rank(a) - rank(b)).forEach(t => { const g = of(t); (G[g] = G[g] || []).push(t); }); return Object.keys(G).map(g => [g, G[g]]); };
   const skel = h => html`<div class="card"><div class="skel" style="height:${h}px"></div></div>`;
 
   /* ================================================================ approvals */
@@ -181,7 +183,7 @@
   function planRows(list) {
     if (!list.length) return html`<p class="small muted" style="margin:0">Nothing is planned. An event invitation or an Eid greeting can wait here until its day.</p>`;
     const open = list.filter(p => p.status === 'Planned').sort((a, b) => a.next < b.next ? -1 : 1), rest = list.filter(p => p.status !== 'Planned').slice(0, 12);
-    return html`${open.concat(rest).map(p => html`<div class="list-i pl"><div class="t"><b>${p.gone ? p.template + ' (deleted)' : p.name || tplName(p.template)}</b><small>${p.audience === 'One email address' ? p.address : p.audience}${p.repeat !== 'Once' ? ', ' + p.repeat.toLowerCase() : ''}${p.campaign ? ', ' + p.campaign : ''}</small>
+    return html`${open.concat(rest).map(p => html`<div class="list-i pl"><div class="t"><b>${p.gone ? p.template + ' (deleted)' : p.name || tplName(p.template)}</b><small>${p.audience === 'One email address' ? p.address : p.audience}${p.repeat !== 'Once' ? ', ' + p.repeat.toLowerCase() : ''}${p.campaign ? ', ' + p.campaign : ''}${p.as ? ', from ' + p.as : ''}</small>
       ${p.result ? html`<small class="${/^Not sent/.test(p.result) ? 'bad-t' : ''}">${p.last ? 'Last time ' + when(p.last) + ': ' : ''}${p.result}</small>` : ''}</div>
       <span class="pl-w">${p.status === 'Planned' ? html`<b>${day(p.next).replace(/^today$/, 'Today')}</b><small>${clock(p.next)}</small>` : html`<span class="pill ${PT[p.status] || ''}">${p.status}</span>`}</span>
       ${can('emails', 'send') && (p.status === 'Planned' || p.status === 'Stopped') ? html`<button class="btn sm" data-plan="${p.id}" data-what="${p.status === 'Planned' ? 'stop' : 'start'}">${p.status === 'Planned' ? 'Stop' : 'Start again'}</button>` : ''}</div>`)}`;
@@ -197,9 +199,11 @@
     put(m, skel(300));
     let I; try { I = await api('mailInfo'); } catch (e) { put(m, errorBox(e)); return; }
     const t0 = new Date(Date.now() + 24 * 3600e3), p2 = n => ('0' + n).slice(-2), tomorrow = t0.getFullYear() + '-' + p2(t0.getMonth() + 1) + '-' + p2(t0.getDate());
-    put(m, html`<div class="stack"><div class="ed" style="grid-template-columns:340px minmax(0,1fr)"><div class="card">
-      <label class="f" for="ms-k">Email</label><select class="input" id="ms-k">${I.templates.map(t => html`<option value="${t.key}" ${t.key === pre ? raw('selected') : ''}>${mailName(t)}</option>`)}</select>
+    put(m, html`<div class="stack"><div class="ed two"><div class="card">
+      <label class="f" for="ms-k">Email</label><select class="input" id="ms-k">${mailGroups(I.templates).map(g => html`<optgroup label="${g[0]}">${g[1].map(t => html`<option value="${t.key}" ${t.key === pre ? raw('selected') : ''}>${mailName(t)}</option>`)}</optgroup>`)}</select>
+      <div id="ms-b"></div>
       ${I.from && I.from.length > 1 ? html`<label class="f" for="ms-from" style="margin-top:10px">From</label><select class="input" id="ms-from">${I.from.map(a => html`<option value="${a.key}" ${a.key === 'hr' ? raw('selected') : ''}>${a.name}, ${a.email}</option>`)}</select>` : ''}
+      <label class="f" for="ms-as" style="margin-top:10px">Name shown under From</label><input class="input" id="ms-as" maxlength="60" placeholder="${(I.from && I.from[0] || {}).name || 'The Aura'}"><p class="sub">Leave it empty for the name of the account. The address stays the same.</p>
       <label class="f" for="ms-a" style="margin-top:10px">Send to</label><select class="input" id="ms-a">${I.audiences.map(a => html`<option>${a}</option>`)}</select>
       <div id="ms-eb" class="hide"><label class="f" for="ms-e" style="margin-top:10px">Email address</label><input class="input" id="ms-e" type="email"></div>
       <label class="f" for="ms-c" style="margin-top:10px">Campaign name</label><input class="input" id="ms-c" placeholder="e.g. Eid greeting 2026"><p class="sub">Nobody gets the same email twice in one campaign, so sending again is safe.</p>
@@ -212,19 +216,23 @@
       <div class="note" style="margin-top:12px">Emails go out from <b id="ms-box">${I.mailAccount}</b>${I.sendsNow ? ' right away' : ' with the next outbox run (every 15 minutes)'}. ${I.left !== null ? 'Sends left today: ' + I.left + '.' : ''} Waiting now: ${I.stats.waiting}.</div></div>
       <div class="card"><div class="small" id="ms-top">Press Preview to see one real email.</div><iframe class="preview" id="ms-f" sandbox="" title="Email preview" style="margin-top:8px"></iframe></div></div>
       <section class="card"><h3 style="margin-bottom:8px">Planned emails</h3><div id="plans"><div class="skel" style="height:60px"></div></div></section></div>`);
-    let later = false;
-    const o = () => ({ key: $('#ms-k').value, audience: $('#ms-a').value, email: $('#ms-e').value, campaign: $('#ms-c').value, priority: $('#ms-p').value, from: $('#ms-from') ? $('#ms-from').value : '' });
+    let later = false; const said = {};
+    /** The blanks of this email: each has its own field, what Settings know already stands there. */
+    const blanks = () => { const t = I.templates.find(x => x.key === $('#ms-k').value) || {}, B = t.blanks || []; put($('#ms-b'), B.length ? html`<div class="ms-b"><b>Fill in</b><p class="sub">The name of the person comes by itself.</p>${B.map((b, i) => html`<label class="f" for="ms-b${i}">${b.name}${b.open ? '' : html` <small>may stay empty</small>`}</label><textarea class="input" id="ms-b${i}" data-b="${b.name}" rows="1" maxlength="3000">${said[b.name] !== undefined ? said[b.name] : b.now}</textarea>`)}</div>` : ''); };
+    const words = () => { const r = {}; $$('[data-b]', m).forEach(x => { if (x.value.trim()) r[x.dataset.b] = x.value.trim(); }); return r; };
+    blanks();
+    const o = () => ({ key: $('#ms-k').value, data: words(), audience: $('#ms-a').value, email: $('#ms-e').value, campaign: $('#ms-c').value, priority: $('#ms-p').value, from: $('#ms-from') ? $('#ms-from').value : '', as: $('#ms-as').value.trim() });
     const loadPlans = async () => { try { const x = await api('planList'); if ($('#plans')) put($('#plans'), planRows(x)); } catch (e) { if ($('#plans')) put($('#plans'), html`<p class="small muted">${e.message}</p>`); } };
     const again = () => { $('#ms-go').disabled = true; };
-    m.oninput = e => { if (['ms-e', 'ms-c'].indexOf(e.target.id) >= 0) again(); };
-    m.onchange = e => { if (e.target.id === 'ms-from') $('#ms-box').textContent = (I.from.find(a => a.key === e.target.value) || {}).email || ''; if (e.target.id === 'ms-a') $('#ms-eb').classList.toggle('hide', e.target.value !== 'One email address'); if (['ms-d', 'ms-t', 'ms-r'].indexOf(e.target.id) < 0) again(); };
+    m.oninput = e => { if (e.target.dataset.b) { said[e.target.dataset.b] = e.target.value; again(); } if (['ms-e', 'ms-c', 'ms-as'].indexOf(e.target.id) >= 0) again(); };
+    m.onchange = e => { if (e.target.id === 'ms-k') blanks(); if (e.target.id === 'ms-from') { const a = I.from.find(a => a.key === e.target.value) || {}; $('#ms-box').textContent = a.email || ''; $('#ms-as').placeholder = a.name || ''; } if (e.target.id === 'ms-a') $('#ms-eb').classList.toggle('hide', e.target.value !== 'One email address'); if (['ms-d', 'ms-t', 'ms-r'].indexOf(e.target.id) < 0) again(); };
     m.onclick = async e => {
       const w = e.target.closest('[data-when]');
       if (w) { later = w.dataset.when === 'later'; $$('[data-when]', m).forEach(b => { const on = b === w; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); $('#ms-later').classList.toggle('hide', !later); $('#ms-go span').textContent = later ? 'Plan it' : 'Send'; return; }
       if (e.target.closest('#ms-pv')) {
         let r; try { r = await run(e.target.closest('#ms-pv'), 'mailPreview', o()); } catch (x) { return; }
         const c = r.counts;
-        put($('#ms-info'), html`<div class="note good"><b>${c.ok}</b> will get it, of ${r.total} in this group<br>No valid email: ${c.noMail}. Already got it in this campaign: ${c.already}.${c.blocked ? html`<br>Missing details: ${c.blocked} (${Object.keys(r.why).map(k => '{' + k + '}: ' + r.why[k]).join(', ')})` : ''}<br>Campaign: ${r.campaign}</div>`);
+        put($('#ms-info'), html`<div class="note good"><b>${c.ok}</b> will get it, of ${r.total} in this group<br>No valid email: ${c.noMail}. Already got it in this campaign: ${c.already}.${c.blocked ? html`<br>Missing details: ${c.blocked} (${Object.keys(r.why).map(k => k + ': ' + r.why[k]).join(', ')})` : ''}<br>Campaign: ${r.campaign}</div>`);
         if (r.sample) { put($('#ms-top'), html`<b>To:</b> ${r.sample.to} &nbsp; <b>Subject:</b> ${r.sample.subject}`); $('#ms-f').srcdoc = r.sample.html; }
         $('#ms-go').disabled = !c.ok; return;
       }

@@ -114,7 +114,7 @@
     profile_update_rejected: [MC, 'Profile update not approved'], birthday: [MC, 'Birthday'], we_miss_you: [MC, 'We miss you'], blood_request: [MC, 'Blood request to donors'], gate_approved: [MC, 'Meet Gate: approved to join']
   };
   const title = t => (NAMES[t.key] || [])[1] || t.name || String(t.key || '').replace(/_/g, ' ').replace(/^./, x => x.toUpperCase());
-  const groupOf = t => (NAMES[t.key] || [])[0] || (t.system ? 'Other automatic emails' : 'Your emails');
+  const groupOf = t => (NAMES[t.key] || [])[0] || t.group || (t.system ? 'Other automatic emails' : 'Your emails');
 
   const BANNERS = ['event', 'meeting', 'notice', 'newsletter', 'training', 'volunteers', 'deadline', 'reminder', 'thanks', 'certificate', 'recognition', 'feedback', 'eid', 'new-year', 'birthday', 'blood-drive', 'blood', 'welcome', 'interview', 'orientation',
     'selected', 'shortlisted', 'waitlist', 'thank-you', 'result', 'received', 'update', 'now-open', 'confirm', 'confirmed', 'payment', 'welcome-ca', 'join-gm', 'core-member', 'welcome-em', 'term-ending', 'renewed', 'month', 'member-page', 'new-link',

@@ -45,10 +45,11 @@
     try { await need(); } catch (e) { put(m, errorBox(e)); return; }
     if (arg && L.items.some(i => i.key === arg)) { open(m, arg); return; }
     const edit = can('emails', 'edit'), st = { q: '', g: '' };
-    const groups = ['Your emails'].concat(Array.from(new Set(L.items.map(groupOf))).filter(g => g !== 'Your emails'));
+    const groups = ['Your emails'].concat(Array.from(new Set(L.items.slice().sort((a, b) => !!b.group - !!a.group).map(groupOf))).filter(g => g !== 'Your emails'));
     put(m, html`<div class="stack">${edit ? html`<section><h2 class="em-h">Start a new email</h2><p class="sub">Pick a design. You can change every word, picture and colour.</p>
         <div class="em-row">${READY.map((r, i) => html`<button class="em-card" data-ready="${i}">${r.b ? html`<img src="${picOf(r.b)}" alt="" loading="lazy">` : html`<span class="em-th em-blank">${ic('plus')}</span>`}<b>${r.name}</b></button>`)}</div></section>` : ''}
-      <section><div class="row sb" style="margin-bottom:12px"><h2 class="em-h">Your emails and automatic emails</h2><input class="input" id="em-q" type="search" placeholder="Search emails" style="max-width:260px" aria-label="Search emails"></div>
+      <section id="em-ideas"></section>
+      <section><div class="row sb" style="margin-bottom:12px"><h2 class="em-h">All emails</h2><input class="input" id="em-q" type="search" placeholder="Search emails" style="max-width:260px" aria-label="Search emails"></div>
         <div class="row" id="em-g" style="gap:8px;margin-bottom:16px"></div><div id="em-list"></div></section></div>`);
     const paint = () => {
       put($('#em-g', m), html`${[''].concat(groups).map(g => html`<button class="chip ${st.g === g ? 'on' : ''}" data-g="${g}">${g || 'All'}</button>`)}`);
@@ -60,13 +61,29 @@
         return g === 'Your emails' && !st.q && (!st.g || st.g === g) && edit ? html`<h3 class="em-sub">${g}</h3><p class="sub" style="margin-bottom:20px">You have not made one yet. Pick a design above to start.</p>` : '';
       })}${list.length ? '' : html`<div class="empty">No email matches. Try another word.</div>`}`);
     };
-    paint();
+    paint(); if (edit) ideas($('#em-ideas', m));
     $('#em-q', m).oninput = e => { st.q = e.target.value.trim().toLowerCase(); paint(); };
     m.onclick = e => {
       const g = e.target.closest('[data-g]'), k = e.target.closest('[data-k]'), r = e.target.closest('[data-ready]');
       if (g) { st.g = g.dataset.g; paint(); } else if (k) location.hash = '#/templates/' + k.dataset.k; else if (r) start(m, READY[+r.dataset.ready]);
     };
   };
+  /* ---------------------------------------------------------------- ideas: emails we write again and again without a template */
+  async function ideas(el) {
+    const look = t => { const p = String(t).replace(/\*\*/g, '').replace(/\[\[button ([^|\]]*)[^\]]*\]\]/g, '[$1]').replace(/\[\[[^\]]*\]\]/g, '').replace(/^- /gm, '· '); return p.length > 260 ? p.slice(0, 260) + ' ...' : p; };
+    let D; try { D = await api('tplIdeas'); } catch (e) { return; } if (!el.isConnected) return;
+    const draw = () => { put(el, html`<div class="row sb" style="margin-bottom:8px"><h2 class="em-h">Ideas from your sent emails</h2><button class="btn sm" data-i="look" ${D.busy || !D.ready ? raw('disabled') : ''}>${D.busy ? 'Looking through the emails ...' : 'Look for new ones'}</button></div>
+      <p class="sub" style="margin-bottom:12px">${D.ideas.length ? 'Emails you write again and again. Keep the ones you like, the others disappear for good.' : D.ready ? 'Once a month Aura looks through what you sent and makes a template of what you write often. Names, phones and numbers are taken out first.' : 'This starts when the mail server and the AI desk are on.'}</p>
+      ${D.ideas.length ? html`<div class="em-ideas">${D.ideas.map(x => html`<article class="card"><b>${x.name}</b><small>${x.subject}</small><p>${look(x.body)}</p><small>${x.seen > 1 ? 'Written ' + x.seen + ' times' : 'Written once'}</small><div class="row"><button class="btn sm pri" data-i="keep" data-id="${x.id}">Look and keep</button><button class="btn sm" data-i="no" data-id="${x.id}">No, thanks</button></div></article>`)}</div>` : ''}`); }; draw();
+    const act = async (b, what, o) => { b.disabled = true; try { const r = await api('tplIdeaDo', what, o); toast(r.msg, 'good'); return r; } catch (e) { toast(e.message, 'bad'); b.disabled = false; return null; } };
+    el.onclick = async e => {
+      const b = e.target.closest('[data-i]'); if (!b) return; e.stopPropagation(); const x = D.ideas.find(y => y.id === b.dataset.id);
+      if (b.dataset.i === 'look') { if (await act(b, 'look', {})) { D.busy = true; draw(); } return; }
+      if (b.dataset.i === 'no') { if (await act(b, 'no', { id: x.id })) { D.ideas = D.ideas.filter(y => y !== x); draw(); } return; }
+      const w = modal('Keep as a template', 'Change the words as you like. What stands in curly brackets is filled in later.', html`<label class="f" for="ei-n">Name</label><input class="input" id="ei-n" maxlength="60" value="${x.name}"><label class="f" for="ei-s">Subject</label><input class="input" id="ei-s" maxlength="250" value="${x.subject}"><label class="f" for="ei-b">Text</label><textarea class="input" id="ei-b" rows="14">${x.body}</textarea>`, html`<button class="btn" data-no>Cancel</button><button class="btn pri" data-ok>Keep</button>`, true);
+      w.querySelector('[data-no]').onclick = closeLayer; w.querySelector('[data-ok]').onclick = async ev => { const r = await act(ev.currentTarget, 'keep', { id: x.id, name: $('#ei-n', w).value, subject: $('#ei-s', w).value, body: $('#ei-b', w).value }); if (r) { closeLayer(); if (r.key) location.hash = '#/templates/' + r.key; } };
+    };
+  }
   function keyFrom(n) {
     let k = String(n).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 34);
     if (k.length < 3) k = 'email_' + (k || '1');
