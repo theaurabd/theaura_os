@@ -1,4 +1,4 @@
-/* Photocards of The Aura, 1080 x 1350: four templates in the colours of the brand. Name, day, place and logo go on by themselves. */
+/* Photocards of The Aura, drawn on 1080 x 1350 and made twice as sharp (2160 x 2700): four templates in the colours of the brand. Name, day, place and logo go on by themselves. */
 (function (root) {
   'use strict';
   const W = 1080, H = 1350, C = { green: '#0D6B4F', dark: '#0B4A38', sky: '#1EBBE9', red: '#EE2943', gold: '#D3A129', white: '#fff' }; let ready = null, logo = null;
@@ -13,15 +13,13 @@
   async function mark(g) { if (!logo) logo = await image((document.querySelector('.side img, .brand img, img[src*="logo"]') || {}).src || 'logo-wide.png').catch(() => null); if (!logo) return; const h = 74, w = h * logo.naturalWidth / logo.naturalHeight; g.fillStyle = C.white; g.fillRect(W - w - 120, H - h - 120, w + 32, h + 32); g.drawImage(logo, W - w - 104, H - h - 104, w, h); }
   /** o: { style: 'Event' | 'Reminder' | 'Day' | 'Thanks', title, day, time, place, line, photo (Image) } */
   async function draw(cv, o) {
-    await fonts(); cv.width = W; cv.height = H; const g = cv.getContext('2d'), M = 88, max = W - 2 * M; g.textAlign = 'left';
+    await fonts(); cv.width = W * 2; cv.height = H * 2; const g = cv.getContext('2d'), M = 88, max = W - 2 * M; g.scale(2, 2); g.imageSmoothingQuality = 'high'; g.textAlign = 'left';
     if (o.photo) { const top = o.style === 'Thanks' ? 900 : 700; g.fillStyle = C.dark; g.fillRect(0, 0, W, H); cover(g, o.photo, 0, 0, W, top); let y = top + 50; y = fit(g, o.title || '', M, y, max, H - top - 330, 96, C.white); g.font = small(34); g.fillStyle = C.white; g.textBaseline = 'top'; lines(g, [[o.day, o.time].filter(Boolean).join(', '), o.place, o.line].filter(Boolean).join('\n'), max - 60).slice(0, 4).forEach((l, i) => g.fillText(l, M, y + 16 + i * 46)); corners(g, 36, 36, W - 72, H - 72, 96, 12); await mark(g); return cv; }
     g.fillStyle = o.style === 'Day' ? C.dark : o.style === 'Thanks' ? C.gold : C.green; g.fillRect(0, 0, W, H); const ink = o.style === 'Thanks' ? '#1C1503' : C.white; corners(g, 48, 48, W - 96, H - 96, 120, 14); g.textBaseline = 'top'; let y = 190;
     const tag = { Event: 'You are invited', Reminder: 'Tomorrow', Thanks: 'Thank you' }[o.style]; if (tag && !o.noTag) { g.font = small(40); g.fillStyle = ink; g.fillText(tag, M, y); y += 92; }
     y = fit(g, o.title || '', M, y, max, o.style === 'Day' ? 440 : 480, 168, ink) + 34; if (o.line) { g.font = small(40, 500); g.fillStyle = ink; lines(g, o.line, max).slice(0, 7).forEach(l => { g.fillText(l, M, y); y += 58; }); }
     if (o.style === 'Event' || o.style === 'Reminder') { y = Math.max(y + 20, 850); [[o.day, 62], [o.time, 46], [o.place, 40]].forEach(([t, s]) => { if (!t) return; g.font = small(s, 700); g.fillStyle = ink; lines(g, t, max).slice(0, 2).forEach(l => { g.fillText(l, M, y); y += s * 1.35; }); }); } await mark(g); return cv;
   }
-  const jpg = cv => { let q = .92, d; do { d = cv.toDataURL('image/jpeg', q); q -= .08; } while (d.length > 1.7e6 && q > .3); return d; };
-  /** A photo for a post: never wider than 1440 points, and in a shape Instagram takes (4:5 to 1.91:1). */
-  function photo(cv, i) { let w = i.naturalWidth, h = i.naturalHeight; const r = Math.max(.8, Math.min(1.91, w / h)), cw = Math.min(w, h * r), ch = cw / r, z = Math.min(1, 1440 / cw); cv.width = Math.round(cw * z); cv.height = Math.round(ch * z); const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(i, (w - cw) / 2, (h - ch) * .4, cw, ch, 0, 0, cv.width, cv.height); return cv; }
-  root.AuraCard = { draw, image, jpg, photo, STYLES: ['Event', 'Reminder', 'Day', 'Thanks'] };
+  const jpg = cv => { let q = .95, d; do { d = cv.toDataURL('image/jpeg', q); q -= .08; } while (d.length > 8e6 && q > .3); return d; };
+  root.AuraCard = { draw, image, jpg, STYLES: ['Event', 'Reminder', 'Day', 'Thanks'] };
 })(window);
