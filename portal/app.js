@@ -1705,7 +1705,7 @@
 
   /* ================================================================ shared with finance.js, tasks.js, cohort.js */
   window.AuraApp = { S, html, raw, esc, put, $, $$, num, nice, today, can, copy, csv, tsv, takaWords, tk, printDoc, printTable, ptable, popMenu, waLink, ic, toast,
-    drawer, modal, closeLayer, confirmBox, askText, tone, pill, lineChart, barChart, donut, hbars, Table, field, readForm, errorBox, PAGES, AFTER, addNav, addRoute, addReads,
+    drawer, modal, closeLayer, confirmBox, askText, tone, pill, lineChart, barChart, donut, hbars, Table, field, readForm, errorBox, PAGES, AFTER, addNav, addRoute, addReads, membersLite,
     showQr, setTitle, mayOpen: n => navOk(NAVMAP[n]), menu: () => NAV, navGroupAfter: g => { const i = NAV.findIndex(x => x[0] === g); return NAV[i + 1] ? NAV[i + 1][0] : ''; }, route: () => route(), api, run, debounce, initials, monLab, MO, Safe, systems: [], pages: NAVMAP, dash: DASH, redraw: again => { shell(); route(again); } };
 
   /* ================================================================ init */
