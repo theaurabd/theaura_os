@@ -35,7 +35,7 @@
     reports: ['M', 'The morning after an event a draft is ready. Read it, correct it, then send it.', 'projects.lead'],
     partners: ['W', 'Who waits for an answer or for a report.', '', 'Write down every talk with **Write it down**.', 'partners.keep'],
     store: ['N', 'Look where a thing is.', '', '**Give out** when somebody takes it, **It is back** when it returns.', 'store.keep'],
-    forms: ['N', 'Read the answers.', '', 'Start from a ready form and share it with **Link**. **Close it** when the date is over.', 'forms.create'],
+    forms: ['N', 'Read the answers.', '', 'Start from a ready form, from an empty page, or let the AI write it. Add parts with **Part** and choose under an answer where it leads. Look at it with **Preview**, then **Share**. In Telegram write /form and what you need. **Close** it when the date is over.', 'forms.create'],
     members: ['N', 'Search a member by name, phone or Member ID.', '', '**Add member** only after the search found nobody.', 'members.create'],
     leaderboard: ['M', 'Who came most often. The numbers come from the attendance log, nobody types them.'],
     alerts: ['W', 'Who did not come for a long time. Call before you write.'],
