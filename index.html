@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link id="webfont" rel="stylesheet" media="print" href="https://fonts.googleapis.com/css2?family=Anton&family=Manrope:wght@400..800&display=swap">
 <style>
-:root{color-scheme:light;--bg:#F2F6F4;--card:#fff;--soft:#F7FAF8;--line:#E2EAE6;--line2:#CCD9D2;--ink:#11241C;--ink2:#44574F;--ink3:#63766E;
+:root{color-scheme:light;--bg:#F2F6F4;--card:#fff;--soft:#F7FAF8;--line:#E2EAE6;--line2:#CCD9D2;--ink:#11241C;--ink2:#44574F;--ink3:#5F7269;
 --brand:#0D6B4F;--brandink:#fff;--bsoft:#E5F2EB;--hero:#0D6B4F;--sky:#1EBBE9;--red:#EE2943;--navy:#284B5A;--gold:#D3A129;
 --good:#1B7F4E;--goodbg:#E2F4EA;--warn:#8A5E04;--warnbg:#FCF0D2;--bad:#B4232F;--badbg:#FBE3E5;
 --font:Manrope,"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;--poster:Anton,Impact,"Arial Narrow Bold",sans-serif}
@@ -31,11 +31,11 @@ a{color:var(--brand)}
 svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
 main{max-width:680px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
 .top{display:flex;align-items:center;gap:12px;margin:0 0 14px;min-height:44px}
-.top .logo{background:#fff;border-radius:10px;padding:6px 9px;line-height:0}.top .logo img{height:28px;width:auto}
+.top .logo{background:#fff;border-radius:var(--r2,10px);padding:6px 9px;line-height:0}.top .logo img{height:28px;width:auto}
 .top .sp{flex:1}
 .sync{border:0;background:none;color:var(--ink3);font-size:13px;display:flex;align-items:center;gap:7px;min-height:44px;padding:0 4px;cursor:pointer;text-align:right}
 .sync svg{width:16px;height:16px}.sync.on svg{animation:turn 1s linear infinite}@keyframes turn{to{transform:rotate(360deg)}}
-.note{border-radius:12px;padding:11px 14px;margin:0 0 14px;background:var(--warnbg);color:var(--warn);font-size:14px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+.note{border-radius:var(--r2,12px);padding:11px 14px;margin:0 0 14px;background:var(--warnbg);color:var(--warn);font-size:14px;display:flex;gap:12px;align-items:center;justify-content:space-between}
 .note button{border:0;background:none;font-weight:700;text-decoration:underline;cursor:pointer;min-height:32px;white-space:nowrap}
 
 /* the member card: framed by the corner brackets of The Aura's logo */
@@ -52,11 +52,11 @@ main{max-width:680px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 16
 
 h2{font-size:17px;letter-spacing:-.2px;margin:26px 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 h2 button,.link{border:0;background:none;color:var(--brand);font-weight:700;font-size:14px;cursor:pointer;padding:6px 0}
-.box{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.box{background:var(--card);border:1px solid var(--line);border-radius:var(--r,14px);overflow:hidden}
 .do{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.do button,.do a{display:flex;align-items:center;gap:11px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 14px;min-height:60px;font-weight:650;cursor:pointer;color:var(--ink);text-decoration:none;line-height:1.25}
+.do button,.do a{display:flex;align-items:center;gap:11px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:var(--r,14px);padding:13px 14px;min-height:60px;font-weight:650;cursor:pointer;color:var(--ink);text-decoration:none;line-height:1.25}
 .do svg{color:var(--brand)}.do button:hover,.do a:hover{border-color:var(--line2)}
-.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--card);border:1px solid var(--line);border-radius:14px}
+.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--card);border:1px solid var(--line);border-radius:var(--r,14px)}
 .nums div{padding:14px;border-left:1px solid var(--line)}.nums div:first-child{border:0}
 .nums b{display:block;font:400 30px/1.15 var(--poster);letter-spacing:.3px}.nums span{font-size:13px;color:var(--ink2)}
 .meter{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:10px 0 6px}.meter i{display:block;height:100%;background:var(--brand)}
@@ -67,47 +67,134 @@ h2 button,.link{border:0;background:none;color:var(--brand);font-weight:700;font
 .tag.g{background:var(--goodbg);color:var(--good)}.tag.w{background:var(--warnbg);color:var(--warn)}.tag.b{background:var(--badbg);color:var(--bad)}
 .none{padding:20px 16px;color:var(--ink2);font-size:14.5px}
 .seg{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 12px;padding:2px 16px;scrollbar-width:none}.seg::-webkit-scrollbar{display:none}
-.seg button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 13px;min-height:40px;font-weight:650;font-size:14px;white-space:nowrap;cursor:pointer;color:var(--ink2)}
+.seg button{border:1px solid var(--line);background:var(--card);border-radius:var(--r2,10px);padding:8px 13px;min-height:40px;font-weight:650;font-size:14px;white-space:nowrap;cursor:pointer;color:var(--ink2)}
 .seg button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:var(--brandink)}
 .tl{list-style:none;margin:0;padding:4px 16px 6px 34px;position:relative}.tl:before{content:"";position:absolute;left:20px;top:22px;bottom:24px;width:2px;background:var(--line2)}
 .tl li{position:relative;padding:10px 0}.tl li:before{content:"";position:absolute;left:-18px;top:17px;width:10px;height:10px;background:var(--brand)}.tl li:last-child:before{background:var(--gold)}
 .tl small{display:block;color:var(--ink2);font-size:13.5px}
 
-.btn{border:1px solid var(--line2);background:var(--card);border-radius:11px;padding:11px 18px;min-height:46px;font-weight:700;cursor:pointer;color:var(--ink)}
+.btn{border:1px solid var(--line2);background:var(--card);border-radius:var(--r2,11px);padding:11px 18px;min-height:46px;font-weight:700;cursor:pointer;color:var(--ink)}
 .btn.main{background:var(--brand);border-color:var(--brand);color:var(--brandink)}.btn.wide{width:100%}.btn:disabled{opacity:.6;cursor:wait}
 .btn.red{color:var(--bad)}
 label{display:block;font-weight:650;font-size:14px;margin:14px 0 6px}label em{font-style:normal;font-weight:400;color:var(--ink2)}
-input,select,textarea{width:100%;padding:12px;border:1px solid var(--line2);border-radius:11px;background:var(--card);font-size:16px}
+input,select,textarea{width:100%;padding:12px;border:1px solid var(--line2);border-radius:var(--r2,11px);background:var(--card);font-size:16px}
 textarea{min-height:92px;resize:vertical}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .help{font-size:13.5px;color:var(--ink2);margin:6px 0 0}
-.msg{margin:12px 0 0;padding:11px 14px;border-radius:11px;font-size:14.5px}.msg:empty{display:none}.msg.ok{background:var(--goodbg);color:var(--good)}.msg.err{background:var(--badbg);color:var(--bad)}.msg.wait{background:var(--soft);color:var(--ink2)}
+.msg{margin:12px 0 0;padding:11px 14px;border-radius:var(--r2,11px);font-size:14.5px}.msg:empty{display:none}.msg.ok{background:var(--goodbg);color:var(--good)}.msg.err{background:var(--badbg);color:var(--bad)}.msg.wait{background:var(--soft);color:var(--ink2)}
 .scrim{position:fixed;inset:0;z-index:40;background:rgba(6,20,15,.5);display:flex;align-items:flex-end;justify-content:center}
-.sheet{background:var(--card);width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 18px calc(20px + env(safe-area-inset-bottom));animation:up .18s ease-out}
+.sheet{background:var(--card);width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:var(--r3,20px) var(--r3,20px) 0 0;padding:18px 18px calc(20px + env(safe-area-inset-bottom));animation:up .18s ease-out}
 @keyframes up{from{transform:translateY(20px);opacity:.5}}
 .sheet header{display:flex;justify-content:space-between;align-items:center;gap:12px}.sheet h3{margin:0;font-size:19px;letter-spacing:-.3px}
 .x{border:0;background:var(--soft);border-radius:50%;width:44px;height:44px;display:grid;place-items:center;cursor:pointer}
 .end{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
-@media(min-width:600px){.scrim{align-items:center;padding:20px}.sheet{border-radius:20px}}
+@media(min-width:600px){.scrim{align-items:center;padding:20px}.sheet{border-radius:var(--r3,20px)}}
 .tabs{position:fixed;z-index:20;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding:0 8px env(safe-area-inset-bottom)}
 .tabs a{flex:1;max-width:150px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 4px 8px;font-size:12.5px;font-weight:650;color:var(--ink3);text-decoration:none;border-top:3px solid transparent;margin-top:-1px}
 .tabs a[aria-current]{color:var(--brand);border-top-color:var(--brand)}
 .tabs svg{width:22px;height:22px}
-.sk{background:linear-gradient(90deg,var(--line),var(--soft),var(--line));background-size:200% 100%;animation:sh 1.3s linear infinite;border-radius:14px;height:74px;margin-bottom:12px}@keyframes sh{to{background-position:-200% 0}}
+.sk{background:linear-gradient(90deg,var(--line),var(--soft),var(--line));background-size:200% 100%;animation:sh 1.3s linear infinite;border-radius:var(--r,14px);height:74px;margin-bottom:12px}@keyframes sh{to{background-position:-200% 0}}
 .sk.big{height:210px;border-radius:0}
 .in h1{font:400 clamp(34px,11vw,54px)/1.08 var(--poster);text-transform:uppercase;margin:24px 0 10px}
 .ci{position:relative;background:var(--hero);color:#fff;padding:34px 28px 30px;margin:6px 0 18px}.ci h1{margin:0 0 6px;font-size:clamp(28px,8.5vw,44px)}.ci p{margin:0}
 .ci.ok{background:#0b7a4b}
 .foot{color:var(--ink3);font-size:13px;margin:30px 0 0;text-align:center}
 @media(max-width:460px){.nums{grid-template-columns:1fr 1fr}.nums div:nth-child(3){border-left:0}.nums div:nth-child(n+3){border-top:1px solid var(--line)}}
-@media(min-width:760px){main{padding-bottom:60px}.tabs{position:static;border:1px solid var(--line);border-radius:14px;margin:0 0 18px;padding:0 6px}.tabs a{flex-direction:row;justify-content:center;gap:8px;font-size:14px;padding:11px 4px}.tabs svg{width:19px;height:19px}}
+@media(min-width:760px){main{padding-bottom:60px}.tabs{position:static;border:1px solid var(--line);border-radius:var(--r,14px);margin:0 0 18px;padding:0 6px}.tabs a{flex-direction:row;justify-content:center;gap:8px;font-size:14px;padding:11px 4px}.tabs svg{width:19px;height:19px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 .fm{display:flex;gap:3px;margin:12px 0 10px}.fm i{flex:1;font-style:normal;font-size:11px;font-weight:700;height:24px;border-radius:5px;display:grid;place-items:center;background:var(--bg);color:var(--ink2)}.fm .p{background:var(--brand);color:var(--brandink)}.fm .h{background:linear-gradient(135deg,var(--brand) 50%,var(--bg) 50%);color:var(--ink)}.fm .d{background:transparent;color:var(--bad);box-shadow:inset 0 0 0 2px var(--bad)}.fm .s{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}.fm .x{background:transparent;color:transparent}
-.law{font-size:15.5px;line-height:1.65;margin:4px 0 10px}summary{cursor:pointer;font-weight:650;padding:8px 0}.pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.pick button{min-height:44px;border:1px solid var(--line2);background:var(--card);color:var(--ink);border-radius:11px;padding:8px 14px;font:inherit;font-weight:650;cursor:pointer}.pick button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:var(--brandink)}
-.aq{margin-top:14px}.aq>div:nth-of-type(1){display:flex;gap:8px;margin-top:8px}.aq input{flex:1;min-width:0;min-height:46px;border:1px solid var(--line2);border-radius:11px;background:var(--card);color:var(--ink);padding:0 13px;font:inherit;font-size:16px}.aq button{min-width:48px;min-height:46px;border:0;border-radius:11px;background:var(--brand,#0D6B4F);color:#fff;font:inherit;font-weight:650;padding:0 14px}.aq p{margin:12px 0 4px;white-space:pre-line}.aq ul{margin:6px 0;padding-left:18px}.aq .btn2{margin-top:10px;display:block}
-.row.ev{flex-wrap:wrap}.rs{display:flex;gap:7px;flex:1 0 100%;margin-top:10px}.rs button,.stars button{flex:1;min-height:44px;border:1px solid var(--line2);background:var(--card);color:var(--ink);border-radius:11px;font:inherit;font-weight:650;font-size:14px;cursor:pointer;padding:0 6px}.rs button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:var(--brandink)}.stars{display:flex;gap:7px;margin:12px 0 6px}.stars button{font-size:17px}.ends{display:flex;justify-content:space-between;color:var(--ink3);font-size:13px}
+.law{font-size:15.5px;line-height:1.65;margin:4px 0 10px}summary{cursor:pointer;font-weight:650;padding:8px 0}.pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.pick button{min-height:44px;border:1px solid var(--line2);background:var(--card);color:var(--ink);border-radius:var(--r2,11px);padding:8px 14px;font:inherit;font-weight:650;cursor:pointer}.pick button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:var(--brandink)}
+.aq{margin-top:14px}.aq>div:nth-of-type(1){display:flex;gap:8px;margin-top:8px}.aq input{flex:1;min-width:0;min-height:46px;border:1px solid var(--line2);border-radius:var(--r2,11px);background:var(--card);color:var(--ink);padding:0 13px;font:inherit;font-size:16px}.aq button{min-width:48px;min-height:46px;border:0;border-radius:var(--r2,11px);background:var(--brand,#0D6B4F);color:#fff;font:inherit;font-weight:650;padding:0 14px}.aq p{margin:12px 0 4px;white-space:pre-line}.aq ul{margin:6px 0;padding-left:18px}.aq .btn2{margin-top:10px;display:block}
+.row.ev{flex-wrap:wrap}.rs{display:flex;gap:7px;flex:1 0 100%;margin-top:10px}.rs button,.stars button{flex:1;min-height:44px;border:1px solid var(--line2);background:var(--card);color:var(--ink);border-radius:var(--r2,11px);font:inherit;font-weight:650;font-size:14px;cursor:pointer;padding:0 6px}.rs button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:var(--brandink)}.stars{display:flex;gap:7px;margin:12px 0 6px}.stars button{font-size:17px}.ends{display:flex;justify-content:space-between;color:var(--ink3);font-size:13px}
 button.link{display:block;border:0;background:none;padding:6px 0 0;color:var(--brand);font:inherit;font-weight:650;font-size:13px;text-decoration:underline;cursor:pointer}
 </style></head><body>
-<script>try{if(localStorage.getItem('aura_theme')==='dark'){document.documentElement.setAttribute('data-aura','dark');document.querySelector('meta[name=theme-color]').content='#0B1411'}}catch(e){}</script>
+<script>/*theme*/
+/* Colours, letters and shape, chosen on this device: the same choices as "Look and layout" of the portal. One source for the member page and Aura Tasks: change this file, then run node tools/put-theme.js. */
+(function () {
+  'use strict';
+  var R = document.documentElement, OWN = 'aura_look', TEAM = 'aura_look_org', GREEN = '#0d6b4f', GOLD = '#d3a129';
+  var COLOURS = { Green: GREEN, Blue: '#1d4ed8', Sea: '#0f6e84', Navy: '#24476b', Violet: '#6a3d9a', Rose: '#b0275f', Red: '#b4232f', Orange: '#b45309', Olive: '#5b6b12', Grey: '#3f4a55' }, ACCENTS = { Gold: GOLD, Orange: '#e8772e', Pink: '#e0517f', 'Light blue': '#2f7fe0', Teal: '#12a594', Purple: '#7c5ce0' };
+  var PICK = { tint: ['brand', 'none', 'warm'], corner: ['sharp', 'soft', 'round'], size: ['s', 'm', 'l', 'xl'], font: ['manrope', 'device', 'verdana', 'georgia'], mode: ['light', 'dark', 'auto'] };
+  var READY = [['Aura', {}], ['Ocean', { brand: '#1d4ed8', accent: '#12a594' }], ['Berry', { brand: '#6a3d9a', accent: '#e0517f', corner: 'round' }], ['Sunset', { brand: '#b45309', accent: '#e0517f', tint: 'warm' }], ['Rose', { brand: '#b0275f', accent: '#e8772e', corner: 'round' }], ['Navy', { brand: '#24476b', accent: GOLD, tint: 'none', corner: 'sharp' }], ['Garden', { brand: '#5b6b12', accent: '#e8772e', tint: 'warm' }], ['Night', { mode: 'dark', brand: '#0f6e84', accent: '#2f7fe0' }]];
+  var GROUND = { light: { none: ['#f4f5f7', '#ffffff', '#f9fafb', '#e5e7eb', '#cdd2d9', '#16191d', '#454b54', '#5f666f'], warm: ['#f7f4ee', '#ffffff', '#fbf9f4', '#eae4d8', '#d3c9b6', '#231f18', '#524b3f', '#6b6252'] }, dark: { none: ['#0f1113', '#17191c', '#1d2024', '#2a2e33', '#434a52', '#e9ebee', '#aeb4bc', '#949ba5'], warm: ['#14110c', '#1d1913', '#241f18', '#322b21', '#4d4335', '#f0ebe2', '#bdb3a3', '#a2978a'] } };
+  var FONTS = { device: 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif', verdana: 'Verdana,"DejaVu Sans",Geneva,sans-serif', georgia: 'Georgia,"Times New Roman",serif' }, ZOOM = { s: 0.92, l: 1.1, xl: 1.22 };
+  /* colour sums: whatever is chosen is moved until it can be read */
+  function rgb(h) { return [1, 3, 5].map(function (i) { return parseInt(h.slice(i, i + 2), 16); }); }
+  function hex(c) { return '#' + c.map(function (v) { return ('0' + Math.max(0, Math.min(255, Math.round(v))).toString(16)).slice(-2); }).join(''); }
+  function mix(a, b, t) { var y = rgb(b); return hex(rgb(a).map(function (v, i) { return v + (y[i] - v) * t; })); }
+  function lum(h) { var c = rgb(h).map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
+  function con(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+  function until(c, to, grounds, want) { for (var i = 0; i < 60 && !grounds(c).every(function (g) { return con(c, g) >= want; }); i++) c = mix(c, to, 0.05); return c; }
+  function clean(v) { var o = {}; v = v && typeof v === 'object' ? v : {}; ['brand', 'accent'].forEach(function (k) { if (/^#[0-9a-f]{6}$/i.test(v[k])) o[k] = String(v[k]).toLowerCase(); }); Object.keys(PICK).forEach(function (k) { if (PICK[k].indexOf(v[k]) >= 0) o[k] = v[k]; }); return o; }
+  function read(k) { try { return clean(JSON.parse(localStorage.getItem(k) || '{}')); } catch (e) { return {}; } }
+  function keep(k, v) { try { if (v && Object.keys(v).length) localStorage.setItem(k, JSON.stringify(v)); else localStorage.removeItem(k); } catch (e) {} }
+  var own = read(OWN), team = read(TEAM), last = [], sys = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  function look() { var o = {}; [team, own].forEach(function (x) { Object.keys(x).forEach(function (k) { o[k] = x[k]; }); }); return o; }
+  function vars(L, dark) {
+    var v = {}, brand = L.brand && L.brand !== GREEN ? L.brand : '', tint = L.tint || 'brand', K = ['--bg', '--card', '--soft', '--line', '--line2', '--ink', '--ink2', '--ink3'], G = null, card = dark ? '#121e19' : '#ffffff', to = dark ? '#ffffff' : '#000000';
+    if (tint !== 'brand') G = GROUND[dark ? 'dark' : 'light'][tint];
+    else if (brand) G = dark ? [mix('#0b0c0e', brand, 0.07), mix('#141618', brand, 0.09), mix('#1a1d20', brand, 0.1), mix('#282c30', brand, 0.13), mix('#424850', brand, 0.15), '#e9ecef', '#b0b7bf', '#959da7'] : [mix('#f6f7f8', brand, 0.035), '#ffffff', mix('#fafbfb', brand, 0.02), mix('#e8eaed', brand, 0.05), mix('#cdd2d7', brand, 0.08), mix('#14171a', brand, 0.08), mix('#454c54', brand, 0.06), mix('#5f6770', brand, 0.05)];
+    if (G) { card = G[1]; K.forEach(function (k, i) { v[k] = G[i]; }); }
+    if (brand) {
+      var soft = function (c) { return mix(card, c, dark ? 0.15 : 0.1); }, b = until(brand, to, function (c) { return [card, soft(c), v['--soft'] || card, v['--bg'] || card]; }, 4.6), dk = mix('#000000', b, 0.1);
+      v['--brand'] = b; v['--brandink'] = dark && con(dk, b) >= 4.5 ? dk : '#ffffff'; if (con(v['--brandink'], b) < 4.5) v['--brandink'] = '#000000'; v['--bsoft'] = soft(b); v['--hero'] = until(dark ? mix(brand, '#000000', 0.3) : brand, '#000000', function () { return ['#ffffff']; }, 5);
+    } else if (G) v['--bsoft'] = mix(card, dark ? '#2bb585' : GREEN, dark ? 0.15 : 0.1);
+    if (L.accent && L.accent !== GOLD) v['--gold'] = until(L.accent, to, function () { return [card]; }, 2.2);
+    if (L.corner === 'sharp') { v['--r'] = '4px'; v['--r2'] = '3px'; v['--r3'] = '6px'; } if (L.corner === 'round') { v['--r'] = '22px'; v['--r2'] = '16px'; v['--r3'] = '28px'; }
+    if (FONTS[L.font]) v['--font'] = FONTS[L.font]; if (ZOOM[L.size]) v['--zoom'] = String(ZOOM[L.size]); return v;
+  }
+  /** light, dark or auto. The moon button of the portal and this window share one note, so they never disagree. */
+  function mode() { var t = ''; try { t = localStorage.getItem('aura_theme') || ''; } catch (e) {} return own.mode === 'auto' ? 'auto' : t === 'dark' || t === 'light' ? t : team.mode || 'light'; }
+  function isDark() { var m = mode(); return m === 'auto' ? !!(sys && sys.matches) : m === 'dark'; }
+  function paint() {
+    var L = look(), dark = isDark(); if (dark) R.setAttribute('data-aura', 'dark'); else R.removeAttribute('data-aura');
+    var v = vars(L, dark); last.forEach(function (k) { if (!(k in v)) R.style.removeProperty(k); }); last = Object.keys(v); last.forEach(function (k) { R.style.setProperty(k, v[k]); }); if (L.size === 'l' || L.size === 'xl') R.setAttribute('data-big', ''); else R.removeAttribute('data-big');
+    var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = v['--bg'] || (dark ? '#0B1411' : '#F2F6F4');
+  }
+  paint(); if (sys && sys.addEventListener) sys.addEventListener('change', paint); window.addEventListener('storage', function (e) { if ([OWN, TEAM, 'aura_theme'].indexOf(e.key) >= 0) { own = read(OWN); team = read(TEAM); paint(); if (box) draw(); } });
+  function save(fresh) { keep(OWN, own); try { if (own.mode === 'light' || own.mode === 'dark') localStorage.setItem('aura_theme', own.mode); else if (fresh || own.mode === 'auto') localStorage.removeItem('aura_theme'); } catch (e) {} paint(); }
+
+  /* ---------- the window ---------- */
+  var box = null, back = null, SAY = { mode: ['Light or dark', { light: 'Light', dark: 'Dark', auto: 'Like my phone' }, 'light'], tint: ['Background', { brand: 'In my colour', none: 'Grey', warm: 'Warm' }, 'brand'], corner: ['Corners', { sharp: 'Sharp', soft: 'Soft', round: 'Round' }, 'soft'], size: ['Letters', { s: 'Small', m: 'Normal', l: 'Large', xl: 'Very large' }, 'm'], font: ['Font', { manrope: 'Aura', device: 'Of my phone', verdana: 'Verdana', georgia: 'Georgia' }, 'manrope'] };
+  var CSS = '.th-s{position:fixed;inset:0;z-index:70;background:rgba(6,20,15,.45);display:flex;align-items:flex-end;justify-content:center}.th-w{background:var(--card);color:var(--ink);width:100%;max-width:560px;max-height:82vh;overflow:auto;border-radius:20px 20px 0 0;padding:14px 18px calc(20px + env(safe-area-inset-bottom))}@media(min-width:620px){.th-s{align-items:center;padding:20px}.th-w{border-radius:20px}}.th-h{display:flex;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:-14px;background:var(--card);padding:6px 0;z-index:1}.th-h h3{margin:0;font-size:19px}.th-w h4{margin:18px 0 8px;font-size:14px}.th-w button{font:inherit;color:inherit;cursor:pointer}' +
+    '.th-r{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}@media(max-width:400px){.th-r{grid-template-columns:repeat(3,minmax(0,1fr))}}.th-r button{border:2px solid var(--line2);background:var(--card);border-radius:12px;padding:0;overflow:hidden;font-weight:650;font-size:13.5px;min-height:44px}.th-r i{display:block;height:40px;padding:8px}.th-r i b{display:block;height:8px;width:60%;border-radius:4px;margin:0 0 5px}.th-r i u{display:block;height:6px;width:34%;border-radius:3px}.th-r span{display:block;padding:6px 4px}.th-w [aria-pressed=true]{border-color:var(--brand)!important;box-shadow:0 0 0 2px var(--brand)}' +
+    '.th-c{display:flex;flex-wrap:wrap;gap:9px}.th-c button,.th-c label{width:44px;height:44px;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 1px var(--line2);padding:0;flex:none}.th-c label{margin:0;display:grid;place-items:center;overflow:hidden;position:relative;cursor:pointer;background:conic-gradient(#e0517f,#e09a0c,#0e7c5a,#2f7fe0,#6a4ce2,#e0517f)}.th-c input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;padding:0;border:0}.th-c label:focus-within{outline:2px solid var(--brand);outline-offset:3px}' +
+    '.th-g{display:flex;flex-wrap:wrap;gap:8px}.th-g button{border:1px solid var(--line2);background:var(--card);border-radius:10px;padding:8px 14px;min-height:44px;font-weight:650;font-size:14px}.th-e{display:flex;gap:10px;margin-top:20px}.th-e button{flex:1;border:1px solid var(--line2);background:var(--card);border-radius:11px;min-height:46px;font-weight:700}.th-e .m{background:var(--brand);border-color:var(--brand);color:var(--brandink)}.th-b{border:0;background:none;color:var(--ink3);width:44px;height:44px;flex:none;display:grid;place-items:center;cursor:pointer;padding:0}main,#app,.sheet{zoom:var(--zoom,1)}.top .sync{white-space:nowrap}:root[data-big] .top .sync{font-size:0;gap:0;padding:0 14px}@media(max-width:430px){#app .top .sync{font-size:0;gap:0;padding:0 14px}}';
+  function el(t, h) { var d = document.createElement(t); if (h) d.innerHTML = h; return d; }
+  /* a ready set says nothing about letters, and only Night says something about light and dark */
+  function only(v) { var o = {}; ['brand', 'accent', 'tint', 'corner'].forEach(function (k) { if (v[k]) o[k] = v[k]; }); return JSON.stringify(o); }
+  function same(v) { return only(v) === only(own) && (!v.mode || mode() === v.mode); }
+  function press(on) { return ' aria-pressed="' + (on ? 'true' : 'false') + '"'; }
+  function dots(k, L, cur) { return '<div class="th-c">' + Object.keys(L).map(function (n) { return '<button type="button" data-th="' + k + '" data-v="' + L[n] + '" style="background:' + L[n] + '" aria-label="' + n + '" title="' + n + '"' + press(cur === L[n]) + '></button>'; }).join('') + '<label title="Any other colour"><input type="color" data-any="' + k + '" value="' + cur + '" aria-label="Any other colour"></label></div>'; }
+  function draw(at) {
+    var L = look(), w = box.firstChild, y = w.scrollTop, cur = { brand: L.brand || GREEN, accent: L.accent || GOLD };
+    w.innerHTML = '<div class="th-h"><h3 id="th-t">Colours and letters</h3><button type="button" class="th-b" data-th="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><p style="margin:2px 0 12px;font-size:14px;color:var(--ink2)">You see it at once. It stays on this device, on your member page and in Aura Tasks.</p>' +
+      '<div class="th-r">' + READY.map(function (r, i) { var v = r[1], d = v.mode === 'dark', b = v.brand || GREEN, g = vars(v, d); return '<button type="button" data-th="ready" data-v="' + i + '"' + press(same(v)) + '><i style="background:' + (g['--bg'] || (d ? '#0b1411' : '#f2f6f4')) + '"><b style="background:' + (g['--brand'] || b) + '"></b><u style="background:' + (v.accent || GOLD) + '"></u></i><span>' + r[0] + '</span></button>'; }).join('') + '</div>' +
+      '<h4>Main colour</h4>' + dots('brand', COLOURS, cur.brand) + '<h4>Second colour</h4>' + dots('accent', ACCENTS, cur.accent) +
+      Object.keys(SAY).map(function (k) { var s = SAY[k], now = k === 'mode' ? mode() : L[k] || s[2]; return '<h4>' + s[0] + '</h4><div class="th-g">' + PICK[k].map(function (v) { return '<button type="button" data-th="' + k + '" data-v="' + v + '"' + (k === 'font' ? ' style="font-family:' + (FONTS[v] || 'Manrope,sans-serif').replace(/"/g, '\'') + '"' : '') + press(now === v) + '>' + s[1][v] + '</button>'; }).join('') + '</div>'; }).join('') +
+      '<div class="th-e"><button type="button" data-th="normal">Back to normal</button><button type="button" class="m" data-th="close">Done</button></div>';
+    w.scrollTop = y; if (at) { var f = Array.prototype.filter.call(w.querySelectorAll('[data-th]'), function (x) { return x.dataset.th === at[0] && (x.dataset.v || '') === at[1]; })[0]; if (f) f.focus(); }
+  }
+  function close() { if (!box) return; box.remove(); box = null; if (back && back.isConnected) back.focus(); back = null; }
+  function open() {
+    if (box) return; back = document.activeElement; box = el('div'); box.className = 'th-s'; var w = el('div'); w.className = 'th-w'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-labelledby', 'th-t'); box.appendChild(w); document.body.appendChild(box); draw(['close', '']);
+    box.addEventListener('click', function (e) {
+      e.stopPropagation(); if (e.target === box) return close(); var b = e.target.closest('[data-th]'); if (!b) return; var k = b.dataset.th, v = b.dataset.v || ''; if (k === 'close') return close();
+      var night = same(READY[READY.length - 1][1]); if (k === 'normal') own = {}; else if (k === 'ready') { var o = clean(READY[+v][1]); if (own.size) o.size = own.size; if (own.font) o.font = own.font; if (!o.mode) o.mode = night ? 'light' : mode(); own = clean(o); } else own[k] = v; save(k === 'normal'); draw([k, v]);
+    });
+    box.addEventListener('input', function (e) { var k = e.target.dataset.any; if (!k) return; e.stopPropagation(); own[k] = e.target.value; save(); });
+    box.addEventListener('change', function (e) { if (e.target.dataset.any) draw(); });
+    box.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Escape') return close(); if (e.key !== 'Tab') return; var F = box.querySelectorAll('button,input'), a = F[0], z = F[F.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } });
+  }
+  document.head.appendChild(el('style')).textContent = CSS;
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-look-open]')) open(); });
+  window.AuraTheme = { open: open, close: close, look: look, vars: vars, clean: clean,
+    button: '<button type="button" class="th-b" data-look-open aria-label="Colours and letters" title="Colours and letters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.400 0 2-.9 2-1.900 0-1.400-1-1.700-1-2.900 0-.9.7-1.500 1.700-1.500H17a4 4 0 0 0 4-4C21 6.500 17 3 12 3z"/><path d="M7.500 11.500h.01M10 7.500h.01M14.500 7.500h.01"/></svg></button>',
+    /** What the team chose for everybody. A choice of this device stays in front. */
+    team: function (v) { v = clean(v); if (JSON.stringify(v) === JSON.stringify(team)) return; team = v; keep(TEAM, v); paint(); if (box) draw(); },
+    /** For Aura Tasks, which has a server of its own: asks the portal at most twice a day. Without an answer everything stays as it is. */
+    fetch: function (api) { try { if (Date.now() - Number(localStorage.getItem(TEAM + '_at') || 0) < 432e5) return; localStorage.setItem(TEAM + '_at', String(Date.now())); fetch(api, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ fn: 'lookPub', args: [] }) }).then(function (r) { return r.json(); }).then(function (x) { if (x && x.ok && x.data) window.AuraTheme.team(x.data); }).catch(function () {}); } catch (e) {} } };
+})();
+/*theme end*/</script>
 <main id="main"><noscript><p>Please turn on JavaScript to open your page.</p></noscript></main>
 <div id="sheet"></div>
 <script>
@@ -194,7 +281,7 @@ function load(fresh) {
 }
 function ago() { var m = Math.round((Date.now() - at) / 60000); return m < 1 ? 'Up to date' : m < 60 ? 'Updated ' + m + ' min ago' : m < 1440 ? 'Updated ' + Math.round(m / 60) + ' h ago' : 'Updated ' + Math.round(m / 1440) + ' d ago'; }
 function sync() { var b = $('#sync'); if (!b) return; b.className = 'sync' + (busy ? ' on' : ''); b.innerHTML = '<span>' + (busy ? (D ? 'Checking for news' : 'Loading') : ago()) + '</span>' + ic('spin'); }
-function head(withSync) { return '<div class="top"><span class="logo"><img src="logo-zero-background.png" alt="The Aura" width="136" height="28"></span><span class="sp"></span>' + (withSync ? '<button class="sync" id="sync" data-do="refresh" aria-label="Refresh"></button>' : '') + '</div>'; }
+function head(withSync) { return '<div class="top"><span class="logo"><img src="logo-zero-background.png" alt="The Aura" width="136" height="28"></span><span class="sp"></span>' + AuraTheme.button + (withSync ? '<button class="sync" id="sync" data-do="refresh" aria-label="Refresh"></button>' : '') + '</div>'; }
 function failed(text) {
   main.innerHTML = head() + '<div class="in"><h1>Not loaded yet</h1><p>' + esc(text) + '</p><button class="btn main wide" data-do="again">Try again</button></div>';
 }
@@ -222,7 +309,7 @@ function wear(l) {
   var v = function (c) { return '{--brand:' + c[0] + ';--brandink:' + c[1] + ';--bsoft:' + c[2] + ';--hero:' + c[3] + '}'; }; s.textContent = ':root' + v(l.light) + ':root[data-aura="dark"]' + v(l.dark);
 }
 function draw() {
-  wear(D && D.look);
+  if (D && D.wear) AuraTheme.team(D.wear); else wear(D && D.look);
   if (!D) return;
   var on = tab(), nav = '<nav class="tabs" aria-label="Pages">' + TABS.map(function (t) { return '<a href="#' + t[0] + '"' + (t[0] === on || (on === 'journey' && t[0] === 'me') ? ' aria-current="page"' : '') + '>' + ic(t[2]) + t[1] + '</a>'; }).join('') + '</nav>';
   main.innerHTML = head(true) + nav + (trouble ? '<div class="note" role="status"><span>' + esc(trouble) + ' You are seeing the last saved version.</span><button data-do="refresh">Try again</button></div>' : '') +
@@ -378,7 +465,7 @@ document.addEventListener('click', function (e) {
   b.disabled = true; ('stoppass' in b.dataset ? ask('mpPassStop', [K]).then(function (x) { D.pass = { on: false, can: true }; return x; }) : ask('mpWhats', [K, !!b.dataset.whats]).then(function (x) { if (x.ok) D.whats = { yes: x.yes }; return x; })).then(function () { draw(); }, function (x) { b.disabled = false; b.textContent = x.message; });
 });
 function me() {
-  var dark = document.documentElement.getAttribute('data-aura') === 'dark', up = D.updates || [];
+  var up = D.updates || [];
   function r(a, b) { return '<div class="row"><span class="mute">' + a + '</span><b style="text-align:right">' + esc(b || 'Not on record') + '</b></div>'; }
   var certs = D.certs || [], asks = D.asks || [];
   return '<div class="seg" style="margin-bottom:4px"><button data-go="journey">My journey</button><button data-sheet="leave">Ask for leave</button>' + (D.now ? '<button data-sheet="askhr">Ask HR</button>' : '') + (D.cases ? '<button data-sheet="case">Something is wrong</button>' : '') + '</div>' + training() +
@@ -388,7 +475,7 @@ function me() {
     (up.length ? '<h2>Changes you asked for</h2><div class="box">' + up.map(function (u) { return '<div class="row"><div><b>' + esc(u.field) + '</b><small>' + esc(dayText(u.day)) + '</small></div>' + status(u.status) + '</div>'; }).join('') + '</div>' : '') +
     '<h2>Blood<button data-sheet="blood">I donated</button></h2><div class="box">' + r('Blood group', D.blood) + r('Donations', String(D.donations)) + (D.lastDon ? r('Last donated', D.lastDon) : '') + r(D.canDonate ? 'Next donation' : 'You can donate again from', D.canDonate ? 'You can donate now' : D.nextDon) + '</div>' +
     (D.consent && D.consent.mine ? '<h2>My consent<button data-sheet="consent">Change</button></h2><div class="box">' + r('Keep my record', D.consent.mine.keep) + r('Publish my photos', D.consent.mine.photos) + r('AI may help', D.consent.mine.ai) + (D.consent.minor ? r('Paper from a parent', D.consent.paper ? 'HR has it' : 'HR waits for it') : '') + '</div>' : '') +
-    '<h2>This device</h2><div class="box"><div class="row"><div><b>Language</b><small lang="bn">বাংলা বা English</small></div><button class="btn" data-do="lang" data-keep>' + (LANG === 'bn' ? 'English' : 'বাংলা') + '</button></div><div class="row"><div><b>Dark colours</b><small>Easier on the eyes at night</small></div><button class="btn" data-do="theme" aria-pressed="' + dark + '">' + (dark ? 'Turn off' : 'Turn on') + '</button></div>' +
+    '<h2>This device</h2><div class="box"><div class="row"><div><b>Language</b><small lang="bn">বাংলা বা English</small></div><button class="btn" data-do="lang" data-keep>' + (LANG === 'bn' ? 'English' : 'বাংলা') + '</button></div><div class="row"><div><b>Colours and letters</b><small>Your colour, light or dark, bigger letters</small></div><button class="btn" data-look-open data-keep>Change</button></div>' +
       '<div class="row"><div><b>Remembered here</b><small>Your page opens on this device without the link. Using someone else’s phone? Forget it.</small></div><button class="btn" data-do="forget">Forget</button></div>' +
       '<div class="row"><div><b>Open it in one tap</b><small>In your browser menu, choose Add to Home screen.</small></div></div></div>' +
     passport() + (D.whats ? '<h2>WhatsApp<button data-whats="' + (D.whats.yes ? '' : '1') + '">' + (D.whats.yes ? 'Stop' : 'Turn on') + '</button></h2><div class="box pad"><p class="mute" style="margin:0">' + (D.whats.yes ? 'You get reminders by WhatsApp too.' : 'Get a reminder the evening before an event you said yes to.') + '</p></div>' : '') +
@@ -559,7 +646,6 @@ document.addEventListener('click', function (e) {
   if (k === 'notme') checkin.notme();
   if (k === 'copy') { var old = b.innerHTML, tell = function (t) { b.textContent = t; setTimeout(function () { b.innerHTML = old; }, 1400); }; if (navigator.clipboard) navigator.clipboard.writeText(D.id).then(function () { tell('Copied'); }, function () {}); }
   if (k === 'lang') { LANG = LANG === 'bn' ? 'en' : 'bn'; try { localStorage.setItem('aura_lang', LANG); } catch (x) {} document.documentElement.lang = LANG; draw(); }
-  if (k === 'theme') { var dark = document.documentElement.getAttribute('data-aura') === 'dark'; if (dark) document.documentElement.removeAttribute('data-aura'); else document.documentElement.setAttribute('data-aura', 'dark'); try { localStorage.setItem('aura_theme', dark ? 'light' : 'dark'); } catch (x) {} $('meta[name=theme-color]').content = dark ? '#F2F6F4' : '#0B1411'; draw(); }
   if (k === 'forget') { forget(); K = ''; history.replaceState(null, '', location.pathname); landing(); }
 });
 document.addEventListener('keydown', function (e) {
@@ -575,7 +661,7 @@ setInterval(function () { if (!document.hidden && !busy) sync(); }, 60000);
 var wf = document.getElementById('webfont'); if (wf.sheet) wf.media = 'all'; else wf.onload = function () { wf.media = 'all'; };
 
 /* ---------- Bangla. Words are exchanged after drawing, so every page has one source. A text without a line here stays English. ---------- */
-var BN = { 'Today': 'আজ', 'Tasks': 'কাজ', 'Events': 'ইভেন্ট', 'Team': 'টিম', 'Me': 'আমি', 'Share work you did': 'করা কাজ জানান', 'My tasks': 'আমার কাজ', 'I donated blood': 'রক্ত দিয়েছি', 'I need leave': 'ছুটি দরকার', 'Update my details': 'তথ্য বদলান', 'Coming up': 'সামনে যা আছে', 'Required': 'আসতেই হবে', 'On leave': 'ছুটিতে', 'I am coming': 'আসব', 'Maybe': 'হয়তো', 'I cannot': 'পারব না', 'Since you joined': 'যোগ দেওয়ার পর থেকে', 'Points': 'পয়েন্ট', 'Volunteer hours': 'কাজের ঘণ্টা', 'Participation': 'অংশগ্রহণ', 'Duties done': 'দায়িত্ব পালন', 'Latest activities': 'শেষ কাজগুলো', 'See all': 'সব দেখুন', 'No activities yet this month': 'এ মাসে এখনো কোনো কাজ নেই',
+var BN = { 'Colours and letters': 'রং ও লেখা', 'Your colour, light or dark, bigger letters': 'নিজের রং, হালকা বা গাঢ়, বড় লেখা', 'You see it at once. It stays on this device, on your member page and in Aura Tasks.': 'সাথে সাথে দেখা যায়। এই ফোনে মেম্বার পেজ ও Aura Tasks-এ থাকবে।', 'Main colour': 'মূল রং', 'Second colour': 'দ্বিতীয় রং', 'Light or dark': 'হালকা বা গাঢ়', 'Light': 'হালকা', 'Dark': 'গাঢ়', 'Like my phone': 'ফোনের মতো', 'Background': 'পেছনের রং', 'In my colour': 'আমার রঙে', 'Grey': 'ধূসর', 'Warm': 'উষ্ণ', 'Corners': 'কোনা', 'Sharp': 'চোখা', 'Soft': 'নরম', 'Round': 'গোল', 'Letters': 'লেখার আকার', 'Small': 'ছোট', 'Normal': 'স্বাভাবিক', 'Large': 'বড়', 'Very large': 'খুব বড়', 'Font': 'ফন্ট', 'Of my phone': 'ফোনের ফন্ট', 'Back to normal': 'আগের মতো', 'Today': 'আজ', 'Tasks': 'কাজ', 'Events': 'ইভেন্ট', 'Team': 'টিম', 'Me': 'আমি', 'Share work you did': 'করা কাজ জানান', 'My tasks': 'আমার কাজ', 'I donated blood': 'রক্ত দিয়েছি', 'I need leave': 'ছুটি দরকার', 'Update my details': 'তথ্য বদলান', 'Coming up': 'সামনে যা আছে', 'Required': 'আসতেই হবে', 'On leave': 'ছুটিতে', 'I am coming': 'আসব', 'Maybe': 'হয়তো', 'I cannot': 'পারব না', 'Since you joined': 'যোগ দেওয়ার পর থেকে', 'Points': 'পয়েন্ট', 'Volunteer hours': 'কাজের ঘণ্টা', 'Participation': 'অংশগ্রহণ', 'Duties done': 'দায়িত্ব পালন', 'Latest activities': 'শেষ কাজগুলো', 'See all': 'সব দেখুন', 'No activities yet this month': 'এ মাসে এখনো কোনো কাজ নেই',
   'Present': 'উপস্থিত', 'Late': 'দেরি', 'Absent': 'অনুপস্থিত', 'Leave': 'ছুটি', 'Pending': 'অপেক্ষায়', 'Approved': 'অনুমোদিত', 'Rejected': 'বাতিল', 'Issued': 'দেওয়া হয়েছে', 'Waiting': 'অপেক্ষায়', 'Done': 'শেষ', 'Your tasks': 'আপনার কাজ', 'New': 'নতুন', 'Stuck': 'আটকে আছে', 'Being checked': 'দেখা হচ্ছে', 'Please check': 'দেখে দিন', 'To do': 'করতে হবে', 'You help with': 'সাহায্য করছেন', 'Accept': 'নিলাম', 'It is done': 'শেষ করেছি', 'I am stuck': 'আটকে গেছি', 'It goes on': 'আবার চলছে', 'Details': 'বিস্তারিত', 'Nothing open. Enjoy your day.': 'কোনো কাজ বাকি নেই।', 'Loading your tasks': 'কাজ আনা হচ্ছে', 'Loading your team': 'টিম আনা হচ্ছে', 'My team': 'আমার টিম', 'Ask them first': 'আগে এঁদের জিজ্ঞেস করুন', 'In your wing': 'আপনার উইংয়ে', 'You': 'আপনি',
   'Activities': 'কাজ ও ইভেন্ট', 'Nothing here.': 'এখানে কিছু নেই।', 'Work outside activities': 'ইভেন্টের বাইরে কাজ', 'Add work': 'কাজ যোগ করুন', 'Your journey': 'আপনার পথচলা', 'My journey': 'আমার পথচলা', 'Recognition': 'স্বীকৃতি', 'Please answer': 'উত্তর দিন', 'Answer': 'উত্তর দিন', 'My certificates': 'আমার সনদ', 'Open': 'খুলুন', 'Ask for leave': 'ছুটি চান', 'Ask HR': 'HR-কে বলুন', 'You asked HR': 'HR-কে বলেছেন', 'Correction': 'সংশোধন', 'Letter': 'চিঠি বা সনদ', 'Something else': 'অন্য কিছু', 'My details': 'আমার তথ্য', 'Ask for a change': 'বদল চান', 'Member ID': 'সদস্য নম্বর', 'Institution': 'প্রতিষ্ঠান', 'Phone': 'ফোন', 'Email': 'ইমেইল', 'Not on record': 'লেখা নেই', 'Blood': 'রক্ত', 'I donated': 'দিয়েছি', 'Blood group': 'রক্তের গ্রুপ', 'Donations': 'কতবার দিয়েছেন', 'Last donated': 'শেষ দিয়েছেন', 'Next donation': 'পরেরবার', 'You can donate now': 'এখন দিতে পারেন', 'You can donate again from': 'আবার দিতে পারবেন',
   'Something is wrong': 'সমস্যা জানান', 'Send it safely': 'নিরাপদে পাঠান', 'Only the few people who handle it can read this. Whoever it is about does not see it. No AI reads it.': 'যে অল্প কয়জন দেখেন শুধু তাঁরাই পড়তে পারেন। যাঁর বিরুদ্ধে, তিনি দেখেন না। কোনো AI পড়ে না।', 'I have a number and a code': 'আমার নম্বর ও কোড আছে', 'What is it about?': 'কী নিয়ে?', 'A quarrel or a misunderstanding': 'ঝগড়া বা ভুল বোঝাবুঝি', 'Rules broken, bullying, or money': 'নিয়ম ভাঙা, বুলিং বা টাকা', 'Harassment, violence, or the safety of a child': 'হয়রানি, সহিংসতা বা শিশুর নিরাপত্তা', 'What happened?': 'কী হয়েছে?', 'Who is it about?': 'কার সম্পর্কে?', 'Your name': 'আপনার নাম', 'Send it without my name': 'নাম ছাড়া পাঠান', 'Write my name, only they see it': 'নাম থাকুক, শুধু তাঁরা দেখবেন', 'Number': 'নম্বর', 'Code': 'কোড', 'Take a picture of this or write it down': 'ছবি তুলে রাখুন বা লিখে নিন', 'Hand in': 'জমা দিন', 'Hand in your work': 'কাজ জমা দিন', 'Work accepted': 'কাজ গৃহীত', 'Work handed in': 'কাজ জমা হয়েছে', 'Not there': 'ছিলেন না', 'Your certificate': 'আপনার সার্টিফিকেট', 'Certificate earned': 'সার্টিফিকেট অর্জিত', 'Your case': 'আপনার অভিযোগ', 'Decision': 'সিদ্ধান্ত', 'Why': 'কেন',

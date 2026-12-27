@@ -191,24 +191,27 @@
         () => ({ reviewerId: $('#x-r').value, collaborators: Array.from($('#x-c').selectedOptions).map(o => o.value) }), 'Saved.');
     };
   }
+  /** Said before the button is pressed: which tasks this type makes, and for whom. */
+  const autoBox = (list, type, id) => { const x = (list || []).find(y => y.type === type), p = (x && x.parts) || []; return p.length ? html`<div class="note"><b>This also creates ${p.length} ${p.length === 1 ? 'task' : 'tasks'}.</b> You are shown as the person who gave them.<details><summary>See who gets what</summary><ul>${p.map(y => html`<li>${y.title} <span class="small muted">${y.who}</span></li>`)}</ul></details><label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="${id}"> Give only this one task</label></div>` : ''; };
   function newTask(L, pre, after) {
     pre = pre || {}; const unitId = pre.unitId || (S.tkUnit && S.tkUnit !== 'ALL' ? S.tkUnit : L.units[0].id);
     const typeOpts = uid => { const u = L.units.find(x => x.id === uid), list = (u && L.types && L.types[u.statusSet]) || []; return html`<option value="">No type (simple task)</option>${list.map(x => html`<option value="${x.type}">${x.type}${x.noticeDays ? ' (' + x.noticeDays + ' days notice)' : ''}</option>`)}`; };
     const el = modal(pre.parentId ? 'Add subtask' : 'New task', pre.parentTitle ? 'Part of: ' + pre.parentTitle : 'One owner per task. The owner gets an email with their link.', html`<div class="fgrid">
       <div><label class="f">Unit</label><select class="input" id="n-u">${L.units.map(u => html`<option value="${u.id}" ${u.id === unitId ? raw('selected') : ''}>${'  '.repeat(u.depth)}${u.name}</option>`)}</select></div>
       <div><label class="f">Assign to</label><select class="input" id="n-o">${L.admin ? html`<option value="__UNIT__">The unit's intake or leader</option>` : ''}<option value="" selected>Choose a member</option>${memberOpts(L, unitId, '')}</select></div>
-      ${pre.parentId ? '' : html`<div><label class="f">Type</label><select class="input" id="n-ty">${typeOpts(unitId)}</select></div><div id="n-evw" style="display:none"><label class="f">Event date</label><input class="input" type="date" id="n-ev" min="${today()}"></div>`}
+      ${pre.parentId ? '' : html`<div><label class="f">Type</label><select class="input" id="n-ty">${typeOpts(unitId)}</select></div><div id="n-evw" style="display:none"><label class="f">Event date</label><input class="input" type="date" id="n-ev" min="${today()}"></div><div class="full" id="n-auto"></div>`}
       <div class="full"><label class="f">Task</label><input class="input" id="n-t" maxlength="200" placeholder="e.g. NexImpact poster final design"></div>
       <div class="full"><label class="f">Details</label><textarea class="input" id="n-d" placeholder="What is needed, where to submit, reference links"></textarea></div>
       <div><label class="f">Deadline</label><input class="input" type="date" id="n-dl" min="${today()}"></div><div><label class="f">Priority</label><select class="input" id="n-p">${L.priorities.map(p => html`<option ${p === 'Normal' ? raw('selected') : ''}>${p}</option>`)}</select></div>
       <div class="full"><label class="f">Helpers (optional, Ctrl or Cmd to pick several)</label><select class="input" id="n-c" multiple size="4">${memberOpts(L, unitId, '')}</select></div></div>`,
       html`<button class="btn" data-c>Cancel</button><button class="btn pri" data-ok>Assign task</button>`, true);
-    $('#n-u').onchange = e => { put($('#n-o'), html`${L.admin ? html`<option value="__UNIT__">The unit's intake or leader</option>` : ''}<option value="" selected>Choose a member</option>${memberOpts(L, e.target.value, '')}`); put($('#n-c'), html`${memberOpts(L, e.target.value, '')}`); if ($('#n-ty')) put($('#n-ty'), typeOpts(e.target.value)); };
-    if ($('#n-ty')) $('#n-ty').onchange = () => { const u = L.units.find(x => x.id === $('#n-u').value), ty = ((u && L.types && L.types[u.statusSet]) || []).find(x => x.type === $('#n-ty').value); $('#n-evw').style.display = ty && ty.template ? '' : 'none'; };
+    $('#n-u').onchange = e => { put($('#n-o'), html`${L.admin ? html`<option value="__UNIT__">The unit's intake or leader</option>` : ''}<option value="" selected>Choose a member</option>${memberOpts(L, e.target.value, '')}`); put($('#n-c'), html`${memberOpts(L, e.target.value, '')}`); if ($('#n-ty')) { put($('#n-ty'), typeOpts(e.target.value)); put($('#n-auto'), ''); } };
+    if ($('#n-ty')) $('#n-ty').onchange = () => { const u = L.units.find(x => x.id === $('#n-u').value), ty = ((u && L.types && L.types[u.statusSet]) || []).find(x => x.type === $('#n-ty').value); $('#n-evw').style.display = ty && ty.template ? '' : 'none'; put($('#n-auto'), autoBox(u && L.types && L.types[u.statusSet], $('#n-ty').value, 'n-plain')); };
     el.querySelector('[data-c]').onclick = closeLayer;
     el.querySelector('[data-ok]').onclick = async ev => {
       const o = $('#n-o').value; if (!o) { toast('Choose who does it.', 'bad'); return; }
       const p = { unitId: $('#n-u').value, title: $('#n-t').value, details: $('#n-d').value, deadline: $('#n-dl').value, priority: $('#n-p').value, parentId: pre.parentId || '', taskType: $('#n-ty') ? $('#n-ty').value : '', eventDate: $('#n-ev') ? $('#n-ev').value : '', collaborators: Array.from($('#n-c').selectedOptions).map(x => x.value) };
+      if ($('#n-plain') && $('#n-plain').checked) p.plain = true;
       if (o === '__UNIT__') p.toUnit = true; else p.ownerId = o;
       try { const t = await run(ev.currentTarget, 'tkCreate', p); toast('Assigned to ' + t.ownerName + '. They get an email.', 'good'); closeLayer(); after && after(); } catch (x) {}
     };
@@ -217,11 +220,12 @@
     const el = modal('Request from another wing', 'It goes to that wing\'s intake (for PR, the Desk B deputy). You get status emails.', html`<div class="fgrid">
       <div class="full"><label class="f">Wing or team</label><select class="input" id="q-u"><option value="">Choose one</option>${L.requestUnits.map(u => html`<option value="${u.id}">${u.name}</option>`)}</select></div>
       <div class="full"><label class="f">What you need</label><input class="input" id="q-t" placeholder="e.g. Poster for CA recruitment"></div><div class="full"><label class="f">Details</label><textarea class="input" id="q-d" placeholder="Size, text, references, where it will be used"></textarea></div>
-      <div><label class="f">Needed by</label><input class="input" type="date" id="q-dl" min="${today()}"></div><div><label class="f">Type</label><select class="input" id="q-ty"><option value="">Not sure / other</option></select></div></div>`,
+      <div><label class="f">Needed by</label><input class="input" type="date" id="q-dl" min="${today()}"></div><div><label class="f">Type</label><select class="input" id="q-ty"><option value="">Not sure / other</option></select></div><div class="full" id="q-auto"></div></div>`,
       html`<button class="btn" data-c>Cancel</button><button class="btn pri" data-ok>Send request</button>`);
-    $('#q-u').onchange = () => { const u = L.requestUnits.find(x => x.id === $('#q-u').value), list = (u && L.types && L.types[u.statusSet]) || []; put($('#q-ty'), html`<option value="">Not sure / other</option>${list.map(x => html`<option value="${x.type}">${x.type}${x.noticeDays ? ' (' + x.noticeDays + ' days notice)' : ''}</option>`)}`); };
+    $('#q-u').onchange = () => { const u = L.requestUnits.find(x => x.id === $('#q-u').value), list = (u && L.types && L.types[u.statusSet]) || []; put($('#q-ty'), html`<option value="">Not sure / other</option>${list.map(x => html`<option value="${x.type}">${x.type}${x.noticeDays ? ' (' + x.noticeDays + ' days notice)' : ''}</option>`)}`); put($('#q-auto'), ''); };
+    $('#q-ty').onchange = () => { const u = L.requestUnits.find(x => x.id === $('#q-u').value); put($('#q-auto'), autoBox(u && L.types && L.types[u.statusSet], $('#q-ty').value, 'q-plain')); };
     el.querySelector('[data-c]').onclick = closeLayer;
-    el.querySelector('[data-ok]').onclick = async ev => { try { const t = await run(ev.currentTarget, 'tkCreate', { unitId: $('#q-u').value, title: $('#q-t').value, details: $('#q-d').value, deadline: $('#q-dl').value, source: 'Request', taskType: $('#q-ty').value }); toast('Request sent (' + t.id + ').', 'good'); closeLayer(); after && after(); } catch (x) {} };
+    el.querySelector('[data-ok]').onclick = async ev => { try { const t = await run(ev.currentTarget, 'tkCreate', { plain: !!($('#q-plain') && $('#q-plain').checked), unitId: $('#q-u').value, title: $('#q-t').value, details: $('#q-d').value, deadline: $('#q-dl').value, source: 'Request', taskType: $('#q-ty').value }); toast('Request sent (' + t.id + ').', 'good'); closeLayer(); after && after(); } catch (x) {} };
   }
 
   /* ------------------------------------------------------------------ organisation dashboard */

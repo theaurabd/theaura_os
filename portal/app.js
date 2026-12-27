@@ -224,6 +224,7 @@
       const d = await net(fn, args);
       if (!LOOKS.test(fn) && !LOOKS2[fn] && !(d && d.needConfirm)) wrote(fn);
       if (paid(fn, args) && !DEMO) feesSoon();
+      if (d && d.mailWaits && !d.msg) setTimeout(() => toast('Not sent yet. It waits for a yes on Telegram: ' + d.mailWaits, 'good'), 60);
       return d;
     }
     const key = keyOf(fn, args), hit = kept.get(key); used.add(key);
@@ -775,7 +776,7 @@
       facets: [], create: ['Member ID', 'Donation Date', 'Hospital / Location', 'Note'], sort: { col: 'Donation Date', dir: -1 } },
     outbox: { res: 'outbox', title: 'Email', one: 'email', icon: 'inbox', sub: 'Every email waits here and goes out in priority order', select: true,
       show: ['Mail ID', 'Created', 'Priority', 'Type', 'To', 'Name', 'Subject', 'Status', 'Tries', 'Sent At', 'Error'], facets: ['Type', 'Priority'],
-      quick: { col: 'Status', values: ['Queued', 'Sent', 'Failed', 'Cancelled'] },
+      quick: { col: 'Status', values: ['Queued', 'Waits', 'Sent', 'Failed', 'Cancelled'] },
       bulk: () => can('emails', 'send') ? [{ label: 'Cancel', act: 'cancel' }, { label: 'Queue again', act: 'retry' }] : [],
       tools: () => can('emails', 'send') ? html`<button class="btn sm" data-tool="sendNow">${ic('send')}Send waiting now</button>` : '' },
     certrecords: { res: 'certificates', title: 'Certificate', one: 'certificate record', icon: 'cert', sub: '',
